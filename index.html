@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络协议栈分析与设计 · 期末冲刺手册</title>
+<style>
+:root{
+  --ink:#18232f; --muted:#5d6876; --paper:#f4f0e6; --card:#fffdf8; --card-2:#fbf7ec;
+  --navy:#102b42; --navy-2:#173d57; --teal:#0f766e; --teal-soft:#e4f3ef;
+  --amber:#b45309; --amber-soft:#fff3df; --rose:#b91c3c; --rose-soft:#fff0f3;
+  --line:#e3dccd; --code-bg:#0f202c; --code-ink:#edf6f8; --shadow:0 12px 30px rgba(16,43,66,.08);
+  --shadow-sm:0 4px 14px rgba(16,43,66,.06);
+}
+html[data-theme="dark"]{
+  --ink:#e8eef3; --muted:#a8b4c0; --paper:#0c141b; --card:#131d26; --card-2:#101922;
+  --navy:#07131d; --navy-2:#0e2a3a; --teal:#5eead4; --teal-soft:#0e2b2a;
+  --amber:#f5b95f; --amber-soft:#2b2112; --rose:#fb7185; --rose-soft:#2b131a;
+  --line:#26343f; --code-bg:#071018; --code-ink:#e7f2f6; --shadow:0 12px 30px rgba(0,0,0,.3);
+  --shadow-sm:0 4px 14px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",sans-serif;line-height:1.78;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+radial-gradient(circle at 12% 8%,rgba(180,83,9,.07),transparent 28%),
+radial-gradient(circle at 88% 18%,rgba(15,118,110,.08),transparent 30%),
+radial-gradient(circle at 55% 92%,rgba(16,43,66,.06),transparent 35%)}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+p{margin:.55rem 0}
+::selection{background:#ffe08a;color:#17202a}
+.progress-bar{position:fixed;top:0;left:0;height:4px;width:0;z-index:100;background:linear-gradient(90deg,#d97706,#0f766e);transition:width .1s linear}
+.hero{position:relative;overflow:hidden;color:#f8f5ea;background:linear-gradient(128deg,#081b2b 0%,#102f43 56%,#0e4a45 100%)}
+.hero::before{content:"";position:absolute;right:-140px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(244,201,93,.25),transparent 65%);pointer-events:none}
+.hero::after{content:"";position:absolute;left:-120px;bottom:-260px;width:520px;height:520px;border-radius:50%;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 40px rgba(255,255,255,.03),0 0 0 90px rgba(255,255,255,.02);pointer-events:none}
+.hero-inner{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:3.2rem 2rem 2.6rem;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.75fr);gap:2.2rem;align-items:end}
+.hero-inner>*{min-width:0}
+.hero p,.hero li{overflow-wrap:anywhere}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.78rem;letter-spacing:.14em;color:#f4d58d;border:1px solid rgba(244,213,141,.45);background:rgba(255,255,255,.05);padding:.28rem .7rem;border-radius:999px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:#f4c95d;display:inline-block}
+.hero h1{font-size:clamp(2.5rem,5vw,4.4rem);line-height:1.08;margin:1rem 0 .7rem;letter-spacing:-.03em;font-weight:900}
+.hero h1 span{color:#f4c95d}
+.subtitle{font-size:1.08rem;color:#d7e2e8;max-width:34rem;margin:0 0 1rem}
+.hero-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.35rem}
+.chip{font-size:.78rem;padding:.28rem .65rem;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#e9f2f4;backdrop-filter:blur(4px)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:none;cursor:pointer;border-radius:10px;padding:.62rem 1rem;font-size:.9rem;font-weight:700;font-family:inherit;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.btn:hover{transform:translateY(-1px);text-decoration:none}
+.btn-primary{background:#f4c95d;color:#17212b;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.btn-ghost{background:rgba(255,255,255,.08);color:#f4f7f9;border:1px solid rgba(255,255,255,.2)}
+.hero-note{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:1.15rem 1.2rem;backdrop-filter:blur(6px);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.hero-note h2{font-size:.82rem;letter-spacing:.1em;color:#f4d58d;margin:0 0 .55rem;font-weight:700}
+.hero-note ul{margin:0;padding-left:1.1rem;font-size:.86rem;color:#e5eef2;line-height:1.7}
+.hero-note li{margin:.2rem 0}
+.hero-note b{color:#fff}
+.layout{max-width:1320px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:238px minmax(0,1fr);gap:2rem;align-items:start}
+.sidebar{position:sticky;top:1.2rem;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1rem;box-shadow:var(--shadow-sm);max-height:calc(100vh - 2.4rem);overflow:auto}
+.side-title{font-size:.7rem;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin:.2rem .35rem .55rem}
+.side-nav{display:flex;flex-direction:column;gap:.15rem}
+.side-nav a{display:flex;align-items:center;gap:.55rem;padding:.42rem .5rem;border-radius:8px;color:var(--ink);font-size:.84rem;line-height:1.4;text-decoration:none;transition:background .15s}
+.side-nav a .n{font-family:Georgia,serif;color:var(--amber);font-size:.76rem;width:1.4rem;flex:0 0 auto}
+.side-nav a:hover{background:var(--amber-soft)}
+.side-nav a.active{background:var(--teal-soft);color:var(--teal);font-weight:700}
+.side-divider{height:1px;background:var(--line);margin:.8rem 0}
+.side-card{background:var(--card-2);border:1px dashed var(--line);border-radius:12px;padding:.7rem .75rem;font-size:.78rem;color:var(--muted);line-height:1.65}
+.side-card b{color:var(--ink)}
+.side-card a{font-weight:700}
+.side-progress-label{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:.3rem}
+.side-progress-track{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.side-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#d97706,#0f766e);transition:width .15s}
+main{min-width:0}
+.section{margin:0 0 3.6rem;scroll-margin-top:1.2rem}
+.section-head{display:flex;align-items:flex-start;gap:1rem;border-bottom:2px solid var(--line);padding-bottom:.8rem;margin-bottom:1.25rem}
+.sec-num{font-family:Georgia,"Times New Roman",serif;font-size:2.2rem;line-height:1;color:var(--amber);font-weight:700;flex:0 0 auto;padding-top:.15rem}
+.section-head h2{font-size:clamp(1.45rem,2.3vw,1.9rem);line-height:1.25;margin:0;letter-spacing:-.01em}
+.sec-sub{font-size:.82rem;color:var(--muted);margin-top:.2rem}
+.sec-meta{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+.tag{display:inline-flex;align-items:center;font-size:.7rem;line-height:1.2;padding:.22rem .5rem;border-radius:999px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.tag.must{background:var(--rose-soft);color:var(--rose);border-color:rgba(185,28,60,.18)}
+.tag.hot{background:var(--amber-soft);color:var(--amber);border-color:rgba(180,83,9,.18)}
+.tag.under{background:var(--teal-soft);color:var(--teal);border-color:rgba(15,118,110,.18)}
+.tag.low{background:var(--card-2);color:var(--muted);border-color:var(--line)}
+.lead{font-size:1.03rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:0 12px 12px 0;padding:.75rem 1rem;margin:0 0 1rem;box-shadow:var(--shadow-sm)}
+h3{font-size:1.18rem;margin:1.7rem 0 .6rem;line-height:1.45;scroll-margin-top:1rem}
+h3 .h-num{display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;padding:0 .35rem;border-radius:7px;background:var(--navy);color:#fff;font-size:.76rem;font-weight:700;margin-right:.45rem;vertical-align:.08rem}
+h4{font-size:1rem;margin:1.1rem 0 .35rem;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.05rem 1.15rem;margin:.8rem 0;box-shadow:var(--shadow-sm)}
+.card.flat{box-shadow:none;background:var(--card-2)}
+.card h4:first-child,.card h3:first-child{margin-top:0}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.grid-2>.card,.grid-3>.card{margin:0}
+.callout{border-radius:12px;padding:.75rem .95rem;margin:.8rem 0;border:1px solid var(--line);border-left:4px solid var(--teal);background:var(--card)}
+.callout .label{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;color:var(--teal);margin-right:.4rem}
+.callout.warn{border-left-color:var(--amber);background:var(--amber-soft)}
+.callout.warn .label{color:var(--amber)}
+.callout.danger{border-left-color:var(--rose);background:var(--rose-soft)}
+.callout.danger .label{color:var(--rose)}
+.callout.navy{border-left-color:var(--navy-2);background:var(--card-2)}
+.callout.navy .label{color:var(--navy-2)}
+html[data-theme="dark"] .callout.navy .label{color:var(--teal)}
+.formula{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:.75rem 1rem;margin:.7rem 0;font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:.88rem;line-height:1.7;overflow-x:auto;white-space:pre-wrap}
+.formula.light{background:var(--card-2);color:var(--ink);border:1px dashed var(--line)}
+.mono{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:.9em}
+.hl{background:linear-gradient(transparent 58%,rgba(244,201,93,.65) 58%);padding:0 .08em}
+.underline{text-decoration:underline;text-decoration-color:rgba(15,118,110,.4);text-underline-offset:3px}
+.small{font-size:.82rem;color:var(--muted)}
+.center{text-align:center}
+ul,ol{margin:.45rem 0;padding-left:1.35rem}
+li{margin:.28rem 0}
+li>ul,li>ol{margin:.2rem 0}
+ul.clean{list-style:none;padding-left:0}
+ul.clean li{position:relative;padding-left:1.15rem}
+ul.clean li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+ol.pretty{counter-reset:step;list-style:none;padding-left:0}
+ol.pretty li{position:relative;padding-left:2.1rem;margin:.55rem 0}
+ol.pretty li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:.12em;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--navy);color:#fff;font-size:.74rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.kbd{display:inline-block;font-family:"Cascadia Mono",Consolas,monospace;font-size:.82em;padding:.08rem .34rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--card-2);color:var(--ink)}
+.table-wrap{overflow-x:auto;margin:.8rem 0;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow-sm)}
+table{width:100%;border-collapse:collapse;font-size:.86rem;line-height:1.55}
+th{background:var(--navy);color:#f6f1e6;text-align:left;padding:.58rem .7rem;font-weight:700;border-right:1px solid rgba(255,255,255,.12);white-space:nowrap}
+td{padding:.52rem .7rem;border-top:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top}
+th:last-child,td:last-child{border-right:none}
+tbody tr:nth-child(even) td{background:rgba(180,83,9,.025)}
+td b{color:var(--ink)}
+.code-block{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:13px;padding:1rem 1.05rem;margin:.8rem 0;overflow-x:auto;font-family:"Cascadia Mono",Consolas,"Courier New",monospace;font-size:.83rem;line-height:1.65;box-shadow:var(--shadow-sm);white-space:pre;tab-size:4}
+.code-block .cm{color:#8fb3a7}
+.code-block .kw{color:#f4c95d}
+.code-block .st{color:#b7e1b0}
+.code-block .fn{color:#9ed7ff}
+code.inline{font-family:"Cascadia Mono",Consolas,monospace;font-size:.86em;background:var(--card-2);border:1px solid var(--line);border-radius:5px;padding:.08em .32em}
+.detail{margin:.9rem 0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.detail summary{cursor:pointer;padding:.7rem 1rem;font-weight:700;font-size:.9rem;color:var(--teal);list-style:none;display:flex;align-items:center;gap:.5rem}
+.detail summary::-webkit-details-marker{display:none}
+.detail summary::before{content:"＋";font-weight:800;color:var(--amber);width:1.1rem;display:inline-block}
+.detail[open] summary::before{content:"－"}
+.detail .detail-body{padding:.2rem 1rem 1rem;border-top:1px dashed var(--line)}
+details.qa{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:1rem 0;box-shadow:var(--shadow-sm);overflow:hidden}
+details.qa summary{cursor:pointer;padding:.95rem 1.1rem;font-weight:800;font-size:.96rem;line-height:1.55;list-style:none;display:flex;gap:.65rem;align-items:flex-start}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::before{content:"?";flex:0 0 auto;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--amber-soft);color:var(--amber);font-family:Georgia,serif;font-size:.86rem;display:flex;align-items:center;justify-content:center;margin-top:.15rem}
+details.qa[open] summary{background:var(--card-2);border-bottom:1px dashed var(--line)}
+details.qa .qa-body{padding:.85rem 1.1rem 1rem}
+.qa-30{background:var(--teal-soft);border-radius:9px;padding:.55rem .75rem;margin:.25rem 0 .75rem;font-size:.88rem}
+.qa-30 b{color:var(--teal)}
+.points{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.65rem}
+.points span{font-size:.72rem;background:var(--amber-soft);color:var(--amber);border:1px solid rgba(180,83,9,.16);border-radius:999px;padding:.18rem .5rem;font-weight:700}
+figure{margin:1rem 0;padding:1rem;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm)}
+figure .fig-title{font-size:.78rem;color:var(--muted);margin:.5rem 0 0;text-align:center}
+.diagram-scroll{overflow-x:auto;padding-bottom:.2rem}
+.bit-grid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));min-width:660px;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:.7rem;line-height:1.35;background:var(--card)}
+.bit-grid .cell{padding:.35rem .2rem;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--card)}
+.bit-grid .cell:nth-last-child(-n+8){border-bottom:none}
+.bit-grid .b4{grid-column:span 4}
+.bit-grid .b8{grid-column:span 8}
+.bit-grid .b16{grid-column:span 16}
+.bit-grid .b32{grid-column:span 32}
+.bit-grid .b3{grid-column:span 3}
+.bit-grid .b13{grid-column:span 13}
+.bit-grid .b6{grid-column:span 6}
+.bit-grid .b1{grid-column:span 1}
+.bit-grid .b24{grid-column:span 24}
+.bit-grid .b40{grid-column:span 40}
+.bit-grid .dim{background:var(--card-2);color:var(--muted)}
+.bit-grid .key{background:var(--teal-soft);font-weight:700}
+.bit-grid .warncell{background:var(--amber-soft);font-weight:700}
+.bit-grid .big{font-weight:700;font-size:.76rem}
+.frame{display:flex;min-width:720px;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:.72rem;line-height:1.35;background:var(--card)}
+.frame .f{padding:.5rem .35rem;text-align:center;border-right:1px solid var(--line);position:relative}
+.frame .f:last-child{border-right:none}
+.frame .f b{display:block;font-size:.76rem}
+.frame .f span{color:var(--muted);font-size:.68rem}
+.frame .f.dst{flex:6;background:var(--teal-soft)}
+.frame .f.src{flex:6;background:var(--amber-soft)}
+.frame .f.type{flex:2}
+.frame .f.data{flex:24}
+.frame .f.fcs{flex:4;background:var(--card-2)}
+.mbuf-chain{display:flex;align-items:stretch;min-width:680px;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.76rem;background:var(--card)}
+.mbuf-chain .mb{flex:1;padding:.55rem .65rem;border-right:1px solid var(--line);position:relative;background:var(--card)}
+.mbuf-chain .mb:last-child{border-right:none}
+.mbuf-chain .mb.head{background:var(--amber-soft)}
+.mbuf-chain .mb small{display:block;color:var(--muted);font-size:.68rem;line-height:1.5}
+.mbuf-chain .mb b{font-size:.8rem}
+.layer-stack{display:flex;flex-direction:column;gap:6px;font-size:.8rem}
+.layer-stack .layer{display:flex;justify-content:space-between;align-items:center;padding:.42rem .65rem;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.layer-stack .layer b{font-weight:800}
+.layer-stack .layer span{font-size:.72rem;color:var(--muted)}
+.layer-stack .l5{background:#eaf3fb;border-color:#c7dff2}
+.layer-stack .l4{background:#e6f4f1;border-color:#c4e4dd}
+.layer-stack .l3{background:#fff3df;border-color:#f1d7ad}
+.layer-stack .l2{background:#f5eee4;border-color:#e4d6c0}
+.layer-stack .l1{background:#f0ede8;border-color:#ddd6cc}
+html[data-theme="dark"] .layer-stack .l5,html[data-theme="dark"] .layer-stack .l4,html[data-theme="dark"] .layer-stack .l3,html[data-theme="dark"] .layer-stack .l2,html[data-theme="dark"] .layer-stack .l1{background:var(--card-2);border-color:var(--line)}
+.encap{display:flex;flex-direction:column;gap:.3rem;font-size:.78rem;margin:.6rem 0}
+.encap .row{display:flex;gap:.3rem;align-items:center}
+.encap .box{border:1px solid var(--line);border-radius:6px;padding:.25rem .45rem;text-align:center;background:var(--card)}
+.encap .eth{background:var(--teal-soft);border-color:#c4e4dd}
+.encap .ip{background:var(--amber-soft);border-color:#f1d7ad}
+.encap .udp{background:#eaf3fb;border-color:#c7dff2}
+.encap .data{background:var(--card-2)}
+.faq-q{font-weight:800;margin:1rem 0 .25rem;color:var(--ink)}
+.faq-a{color:var(--ink);margin:.25rem 0 0}
+.mini{font-size:.8rem;color:var(--muted)}
+.score-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.65rem;margin:1rem 0}
+.score{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:.7rem .6rem;text-align:center;box-shadow:var(--shadow-sm)}
+.score .n{font-family:Georgia,serif;font-size:1.6rem;line-height:1.1;font-weight:700;color:var(--amber)}
+.score .l{font-size:.72rem;color:var(--muted);line-height:1.35;margin-top:.2rem}
+.score .s{font-size:.68rem;color:var(--teal);font-weight:700}
+.plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:.8rem 0}
+.plan .day{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:1rem;box-shadow:var(--shadow-sm)}
+.plan .day h4{margin:0 0 .35rem;font-size:1.02rem;display:flex;align-items:center;gap:.4rem}
+.plan .day h4 .badge{font-size:.68rem;background:var(--navy);color:#fff;border-radius:999px;padding:.12rem .48rem;font-weight:700}
+.plan .day ul{padding-left:1.1rem;margin:.35rem 0 0;font-size:.86rem}
+.plan .day li{margin:.35rem 0}
+.plan .time{font-family:Georgia,serif;color:var(--amber);font-weight:700;margin-right:.35rem}
+.plan .day.d1{border-top:4px solid var(--teal)}
+.plan .day.d2{border-top:4px solid var(--amber)}
+.radar td:first-child{white-space:nowrap;font-weight:700}
+.radar .loc{font-size:.78rem;color:var(--muted)}
+.radar a{font-weight:700}
+.quiz{margin:1rem 0}
+.quiz .q{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:.95rem 1rem;margin:.8rem 0;box-shadow:var(--shadow-sm)}
+.quiz .q .q-title{font-weight:800;line-height:1.6;margin-bottom:.35rem}
+.quiz .q .q-title .qn{color:var(--amber);font-family:Georgia,serif;margin-right:.35rem}
+.quiz .opt{display:flex;align-items:flex-start;gap:.5rem;padding:.28rem .4rem;border-radius:7px;cursor:pointer;font-size:.88rem;line-height:1.55;margin:.12rem 0}
+.quiz .opt:hover{background:var(--card-2)}
+.quiz .opt input{margin-top:.35rem;accent-color:var(--teal)}
+.quiz .opt .ol{font-weight:700;color:var(--muted);flex:0 0 auto}
+.quiz .q.correct{border-color:rgba(15,118,110,.5);background:linear-gradient(0deg,var(--teal-soft),var(--teal-soft)) padding-box}
+.quiz .q.wrong{border-color:rgba(185,28,60,.5);background:linear-gradient(0deg,var(--rose-soft),var(--rose-soft)) padding-box}
+.quiz .explain{display:none;margin-top:.6rem;padding:.55rem .7rem;border-radius:8px;background:var(--card-2);border-left:3px solid var(--teal);font-size:.82rem;line-height:1.65}
+.quiz .q.show .explain{display:block}
+.quiz-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.9rem 0}
+.quiz-actions .btn-primary{background:var(--navy);color:#fff}
+.quiz-actions .btn-ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#quiz-result{font-weight:800;font-size:.95rem}
+#quiz-result.ok{color:var(--teal)}
+#quiz-result.bad{color:var(--rose)}
+.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .9rem;margin:.7rem 0;padding:0;list-style:none}
+.checklist li{position:relative;padding-left:1.5rem;font-size:.86rem;line-height:1.55;margin:0}
+.checklist li::before{content:"□";position:absolute;left:0;top:-.05rem;color:var(--amber);font-size:1.05rem}
+.cheat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;box-shadow:var(--shadow-sm)}
+.cheat .row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:.8rem;padding:.55rem 0;border-bottom:1px dashed var(--line);font-size:.86rem}
+.cheat .row:last-child{border-bottom:none}
+.cheat .k{font-weight:800;color:var(--navy-2)}
+html[data-theme="dark"] .cheat .k{color:var(--teal)}
+.cheat .v{line-height:1.65}
+.cheat code{font-size:.85em}
+.footer{max-width:1320px;margin:0 auto;padding:0 2rem 3rem;color:var(--muted);font-size:.78rem;line-height:1.7}
+.footer .box{border-top:1px solid var(--line);padding-top:1rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.back-top{position:fixed;right:1.2rem;bottom:1.2rem;z-index:90;width:2.7rem;height:2.7rem;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1.1rem;cursor:pointer;box-shadow:var(--shadow);display:none;align-items:center;justify-content:center}
+.back-top.show{display:inline-flex}
+.fade{}
+@media (max-width:1080px){
+  .hero-inner{grid-template-columns:1fr;gap:1.4rem}
+  .hero-note{max-width:720px}
+  .layout{grid-template-columns:210px minmax(0,1fr);gap:1.4rem;padding:1.4rem}
+}
+@media (max-width:860px){
+  .layout{display:block;padding:1rem}
+  .sidebar{position:static;max-height:none;margin-bottom:1.2rem;padding:.8rem}
+  .side-nav{flex-direction:row;overflow-x:auto;gap:.25rem;padding-bottom:.2rem}
+  .side-nav a{flex:0 0 auto;white-space:nowrap;font-size:.8rem;background:var(--card-2)}
+  .side-divider{display:none}
+  .side-card{margin-top:.7rem}
+  .section-head{gap:.7rem}
+  .sec-num{font-size:1.75rem}
+  .score-grid{grid-template-columns:repeat(3,1fr)}
+  .grid-3{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .hero-inner{grid-template-columns:minmax(0,1fr);padding:2.2rem 1rem 1.6rem}
+  .hero-note,.subtitle{max-width:100%}
+  .hero h1{font-size:2.45rem}
+  .score-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.plan,.checklist{grid-template-columns:1fr}
+  .section{margin-bottom:2.6rem}
+  .card{padding:.9rem}
+  .cheat .row{grid-template-columns:1fr;gap:.15rem;padding:.6rem 0}
+  #quiz-result{flex-basis:100%}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  @page flow{size:A4 landscape;margin:10mm}
+  #flow{page:flow;break-before:page}
+  #flow figure{padding:0;border:none;box-shadow:none;background:#fff;break-inside:avoid}
+  #flow figure svg{width:auto;height:520pt;max-width:100%;min-width:0!important}
+  #flow .fig-title{display:none}
+  .score-grid{grid-template-columns:repeat(5,1fr);break-inside:avoid}
+  h3,h4{break-after:avoid}
+  .table-wrap{break-inside:auto;overflow:visible!important}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  .code-block{break-inside:avoid}
+  .svg-wrap{overflow:visible!important}
+  body{background:#fff;color:#111;font-size:10.5pt;line-height:1.55}
+  body::before,.progress-bar,.sidebar,.back-top,.hero-actions,.side-progress-label,.side-progress-track,.quiz-actions,#quiz-result{display:none!important}
+  .hero{background:#fff!important;color:#111!important;border-bottom:2px solid #333}
+  .hero::before,.hero::after{display:none}
+  .hero-inner{display:block;max-width:none;padding:0 0 8mm}
+  .hero h1{color:#111;font-size:24pt}
+  .hero h1 span{color:#111}
+  .eyebrow{color:#333;border-color:#999;background:none}
+  .subtitle{color:#333}
+  .hero-chips{display:none}
+  .hero-note{background:#f6f6f6;border:1px solid #bbb;color:#111;box-shadow:none;margin-top:6mm}
+  .hero-note ul{color:#111}
+  .hero-note b{color:#111}
+  .layout{display:block;max-width:none;padding:0}
+  main{max-width:none}
+  a{color:#111;text-decoration:none}
+  .section{margin-bottom:6mm;break-inside:auto}
+  .section-head{break-after:avoid;border-bottom:1px solid #999}
+  .sec-num{color:#333}
+  .card,details,figure,.table-wrap,.callout,.plan .day,.score{box-shadow:none;break-inside:avoid}
+  .card,.callout,.table-wrap,figure,.plan .day{border-color:#bbb}
+  th{background:#eee;color:#111;border-color:#bbb}
+  td{border-color:#bbb}
+  tbody tr:nth-child(even) td{background:#fafafa}
+  .code-block,.formula{background:#f4f4f4;color:#111;border:1px solid #bbb;white-space:pre-wrap}
+  .code-block .cm,.code-block .kw,.code-block .st,.code-block .fn{color:#333}
+  details{display:block}
+  details>summary{list-style:none;background:#f4f4f4}
+  details .qa-body,.detail .detail-body{display:block}
+  .detail{break-inside:avoid}
+  .quiz .q{break-inside:avoid}
+  .quiz .explain{display:block}
+  .tag{border:1px solid #999;color:#111;background:#f4f4f4}
+  .checklist li::before{color:#333}
+  .table-wrap{break-inside:auto!important}
+  .back-top{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="readProgress"></div>
+
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow"><i></i> 2026 秋 · 12 月 24 日下午考试</div>
+      <h1>网络协议栈<br><span>分析与设计</span></h1>
+      <div class="hero-chips">
+        <span class="chip">选择 30 分</span>
+        <span class="chip">简答 20 分</span>
+        <span class="chip">编程 15 分</span>
+        <span class="chip">计算 15 分</span>
+        <span class="chip">流程图 20 分</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#roadmap">开始复习 →</a>
+        <button class="btn btn-ghost" id="printBtn" type="button">打印 / 存 PDF</button>
+        <button class="btn btn-ghost" id="themeBtn" type="button">夜间模式</button>
+      </div>
+    </div>
+    <aside class="hero-note">
+      <h2>复习边界</h2>
+      <ul>
+        <li><b>选择 10×3：</b>C 语言（位运算、预编译）；计网（UDP、IP、ICMP）；OS（中断、系统调用 SC）。</li>
+        <li><b>简答 4×5：</b>课件/课后题里的机理解释。</li>
+        <li><b>编程 15：</b>用位操作求两个整数的平均值。</li>
+        <li><b>计算 15：</b>UDP / IP / 接口层的复用/分用与校验和。</li>
+        <li><b>流程图 20：</b>Ethernet–IP–UDP 处理流程。</li>
+      </ul>
+    </aside>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="目录">
+    <div class="side-title">目录 · Contents</div>
+    <nav class="side-nav" id="sideNav">
+      <a href="#roadmap"><span class="n">00</span>考试地图与两天计划</a>
+      <a href="#c-pre"><span class="n">01</span>C 语言：预编译</a>
+      <a href="#c-bit"><span class="n">02</span>C 语言：位运算</a>
+      <a href="#os"><span class="n">03</span>OS：中断与系统调用</a>
+      <a href="#overview"><span class="n">04</span>计网总览与字节序</a>
+      <a href="#ethernet"><span class="n">05</span>接口层：以太网</a>
+      <a href="#ip"><span class="n">06</span>IP 层</a>
+      <a href="#udp"><span class="n">07</span>UDP</a>
+      <a href="#icmp"><span class="n">08</span>ICMP</a>
+      <a href="#short"><span class="n">09</span>简答模板 7 题</a>
+      <a href="#flow"><span class="n">10</span>20 分流程图</a>
+      <a href="#code"><span class="n">11</span>15 分编程模板</a>
+      <a href="#calc"><span class="n">12</span>15 分计算模板</a>
+      <a href="#mock"><span class="n">13</span>模拟自测</a>
+      <a href="#cheat"><span class="n">14</span>考前速记</a>
+    </nav>
+    <div class="side-divider"></div>
+    <div class="side-progress-label"><span>阅读进度</span><span id="sideProgressText">0%</span></div>
+    <div class="side-progress-track"><div class="side-progress-fill" id="sideProgressFill"></div></div>
+    <div class="side-divider"></div>
+    <div class="side-card">
+      <b>使用顺序</b><br>
+      ① 先看“考试地图” → ② 每节先读“考试怎么考” → ③ 遮住答案做例题 → ④ 最后用“简答模板 / 流程图 / 速记”默写。<br>
+      <a href="#cheat">跳到最后速记 →</a>
+    </div>
+  </aside>
+
+  <main>
+    <section class="section fade" id="roadmap">
+      <div class="section-head">
+        <div class="sec-num">00</div>
+        <div>
+          <h2>考试地图与两天计划</h2>
+          <div class="sec-sub">先知道“考什么、怎么考、先学哪”，再开始啃细节。</div>
+          <div class="sec-meta"><span class="tag must">全卷 100 分</span><span class="tag hot">范围优先</span><span class="tag under">两天可完成</span></div>
+        </div>
+      </div>
+
+      <div class="lead">这门课的期末不是“从整本书里随机抽”，而是<b>老师手写范围 + 课件原题 + 课后习题</b>的组合。范围非常窄：C 的预编译/位运算、OS 的中断/系统调用、计网的 UDP/IP/ICMP，最后落到 4 道简答、1 道编程、1 道计算、1 道流程图。你不需要补完整个计网和操作系统，只需要把本手册标“必考/高频”的部分练到能默写。</div>
+
+      <div class="score-grid">
+        <div class="score"><div class="n">30</div><div class="l">选择 10×3</div><div class="s">C / 计网 / OS</div></div>
+        <div class="score"><div class="n">20</div><div class="l">简答 4×5</div><div class="s">课件问题 + 课后题</div></div>
+        <div class="score"><div class="n">15</div><div class="l">编程</div><div class="s">位操作求平均</div></div>
+        <div class="score"><div class="n">15</div><div class="l">计算</div><div class="s">复用分用 + 校验和</div></div>
+        <div class="score"><div class="n">20</div><div class="l">流程图</div><div class="s">Ethernet–IP–UDP</div></div>
+      </div>
+
+      <h3><span class="h-num">0.1</span>老师手写范围逐条翻译</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>选择题（30 分）</h4>
+          <ul class="clean">
+            <li><b>C 语言：</b>预编译（宏、文件包含、条件编译）+ 位运算（取位、置 1、清 0、移位、平均）。</li>
+            <li><b>计网：</b>UDP（首部、校验和、PCB、udp_input/udp_output）、IP（首部、校验和、分片、地址/子网/路由）、ICMP（类型、ping/traceroute/tracert）。</li>
+            <li><b>OS：</b>中断处理、系统调用（SC），特别是用户态/内核态的切换。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>大题（70 分）</h4>
+          <ul class="clean">
+            <li><b>4×5 简答：</b>课件里标红的“为什么/顺序/协同”问题，以及课后习题。</li>
+            <li><b>15 编程：</b>读入两个整数，用位操作求平均值，输出结果/二进制。</li>
+            <li><b>15 计算：</b>UDP/IP/接口层的复用/分用 + 校验和（Internet checksum、CRC）。</li>
+            <li><b>20 流程图：</b>把 Ethernet → IP → UDP 的收、发、中断、初始化画成一张图。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">0.2</span>以往年真题看“命题规律”</h3>
+      <p>往年回忆题与本次范围高度重合。下面这些题不是“押题”，而是课件/作业里已经出现过的原型；把它们练熟，选择题和简答基本盘就稳了。</p>
+      <div class="table-wrap">
+        <table class="radar">
+          <thead><tr><th>往年题型</th><th>考到的知识点</th><th>本手册位置</th><th>优先级</th></tr></thead>
+          <tbody>
+            <tr><td>选择</td><td>ICMP 工具：ping / traceroute / tracert / telnet 谁不依赖 ICMP</td><td><a href="#icmp">§08</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>选择</td><td>小端机 0x1234 在内存中的存放顺序</td><td><a href="#overview">§04</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>选择</td><td>sendto 系统调用时 CPU 状态：用户态 → 内核态</td><td><a href="#os">§03</a> / <a href="#short">§09</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>选择</td><td>宏展开：<code class="inline">AVG(2,4*2)</code> 的结果</td><td><a href="#c-pre">§01</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>选择</td><td>奇偶校验码能检测什么错误</td><td><a href="#ethernet">§05</a></td><td><span class="tag hot">高频</span></td></tr>
+            <tr><td>选择</td><td>IP 地址分类、子网划分、路由聚合</td><td><a href="#ip">§06</a> / <a href="#calc">§12</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>简答</td><td>leintr 在收帧/发帧完成时分别做什么，如何与 lestart/leread 协同</td><td><a href="#short">§09 Q1</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>mbuf 中 m_pkthdr.len 为什么必要</td><td><a href="#short">§09 Q2</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>UDP 校验和范围：伪首部包含什么、为什么</td><td><a href="#short">§09 Q3</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>udp_input 中 PCB 的作用 + 四个 if 的判断顺序</td><td><a href="#short">§09 Q4</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>ether_input 广播/多播检测顺序，else 为什么不能删</td><td><a href="#short">§09 Q5</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>htons 的作用 + 发送时内核遍历用户数据几次</td><td><a href="#short">§09 Q6</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>简答</td><td>udp_output 计算校验和前后分别填了哪些 IP 首部字段</td><td><a href="#short">§09 Q7</a></td><td><span class="tag must">必背</span></td></tr>
+            <tr><td>编程</td><td>输入 n、m，将 n 的第 m 位置 1，打印操作前后的二进制</td><td><a href="#code">§11</a></td><td><span class="tag hot">变体</span></td></tr>
+            <tr><td>计算</td><td>CRC 生成/校验过程（给 G、收序列）</td><td><a href="#calc">§12</a></td><td><span class="tag must">必练</span></td></tr>
+            <tr><td>作业</td><td>709 台主机的 VLSM 掩码、A/B/C 选择、地址利用率</td><td><a href="#calc">§12</a></td><td><span class="tag hot">高频</span></td></tr>
+            <tr><td>作业</td><td>udp_output 在 UDP 校验和前后填充的 IP 首部字段</td><td><a href="#short">§09 Q7</a></td><td><span class="tag must">必背</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout navy"><span class="label">结论</span>选择题约 3 题 C、4 题计网、3 题 OS；简答 4 题很可能从上面 7 个模板里挑；编程和计算是“换皮题”；流程图就是 CH23 第 3 页原图。复习顺序按本手册即可，不要再去补 TCP、DNS、IPv6、OS 调度。</div>
+
+      <h3><span class="h-num">0.3</span>两天冲刺路线（可按你的实际时间平移）</h3>
+      <div class="plan">
+        <div class="day d1">
+          <h4><span class="badge">DAY 1</span> 打地基：C + OS + 以太网 + IP</h4>
+          <ul>
+            <li><span class="time">上午 3h</span> §01–§03：预编译、位运算、OS 中断/系统调用；做 10 道选择；手写“求平均”代码。</li>
+            <li><span class="time">下午 3h</span> §05–§06：以太网帧、leintr/leread/ether_input、CRC；IP 首部、IP 校验和、分片、子网/聚合。</li>
+            <li><span class="time">晚上 2h</span> §07–§08：UDP 首部/校验和/PCB；ICMP；把 §09 的 Q1–Q4 读一遍并遮答案默写。</li>
+            <li><span class="time">收尾 15min</span> 把当天算错的题抄到“易错清单”，不抄整题，只抄“错因一句话”。</li>
+          </ul>
+        </div>
+        <div class="day d2">
+          <h4><span class="badge">DAY 2</span> 拿大题：模板 + 流程图 + 套卷</h4>
+          <ul>
+            <li><span class="time">上午 3h</span> §09–§10：7 道简答模板；流程图合上答案画 2 遍（先画主链，再补中断/分支）。</li>
+            <li><span class="time">下午 2.5h</span> §11–§12：编程模板默写 2 遍；CRC、IP/UDP 校验和、分片、子网、聚合各做 1 题。</li>
+            <li><span class="time">傍晚 1.5h</span> §13 模拟自测：限时 45 分钟做 10 道选择 + 1 道编程 + 1 道计算；对答案。</li>
+            <li><span class="time">晚上 1.5h</span> §14 考前速记；只回看错题和流程图，不再开新知识点。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout warn"><span class="label">最低目标</span>选择题 8/10、简答 3/4、编程 12+/15、计算 12+/15、流程图 15+/20。这样已经能拿到 <b>75 分左右</b>；如果简答和流程图背熟，冲 85+。不要因为一道 CHECKSUM 算错就放弃整张卷子，步骤分很值钱。</div>
+
+      <h3><span class="h-num">0.4</span>范围边界：这些不用学</h3>
+      <ul class="clean">
+        <li>TCP 的三次握手、滑动窗口、拥塞控制；DNS、HTTP、HTTPS；IPv6；OSPF/BGP 等路由协议。</li>
+        <li>操作系统中的进程调度算法、文件系统、内存管理；除了“中断/系统调用/用户态内核态”之外的 OS 细节。</li>
+        <li>ARP 只学到“能解释 H1→H2 和流程图里的 ARP 分支”即可，不展开 ARP 报文格式和缓存超时。</li>
+        <li>课件里的 ioctl、ifconf、domain/protosw 结构体细节、SNMP 统计：标“低频”的看一眼名字即可，不背。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="c-pre">
+      <div class="section-head">
+        <div class="sec-num">01</div>
+        <div>
+          <h2>C 语言：预编译</h2>
+          <div class="sec-sub">选择题送分块 + 编程题的基础。只记 4 件事：预处理在编译前、宏是文本替换、include 的搜索顺序、括号。</div>
+          <div class="sec-meta"><span class="tag must">选择 1–2 题</span><span class="tag hot">宏展开计算</span><span class="tag under">先理解再背</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>预编译 = 在真正编译之前，把 <code class="inline">#</code> 开头的命令处理掉；宏不是函数，它只是“把参数原封不动地替换进文本”，所以<b>括号和副作用</b>是最大的坑。</div>
+
+      <h3><span class="h-num">1.1</span>预处理是什么？</h3>
+      <ul class="clean">
+        <li><b>发生时间：</b>编译之前（预编译阶段），不是程序运行时，也不是编译优化阶段。</li>
+        <li><b>命令格式：</b>以 <code class="inline">#</code> 开头，单独占一行；<b>语句尾不加分号</b>（加了分号会变成宏体/多余分号）。</li>
+        <li><b>常见种类：</b>宏定义 <code class="inline">#define</code>、文件包含 <code class="inline">#include</code>、条件编译 <code class="inline">#if/#ifdef/#ifndef/#else/#elif/#endif</code>、取消宏 <code class="inline">#undef</code>。</li>
+        <li><b>只做文本处理：</b>宏替换不做语法检查、不做类型检查，也不分配内存；替换完才进入编译。</li>
+      </ul>
+
+      <h3><span class="h-num">1.2</span>文件包含：<code class="inline">#include</code> 的搜索顺序</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>写法</th><th>搜索顺序</th><th>常见用途</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">#include "x.h"</code></td><td><b>先在源文件所在目录找</b>；找不到再去系统标准目录找。</td><td>自己写的头文件</td></tr>
+            <tr><td><code class="inline">#include &lt;x.h&gt;</code></td><td><b>直接去系统标准目录找</b>，不先搜当前目录。</td><td>标准库 / 系统头文件</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout"><span class="label">怎么考</span>选择题常问：“<code class="inline">#include "..."</code> 的搜索方式是什么？”答案：<b>先源程序所在目录，再标准目录</b>。文件包含可以嵌套；被包含的文件内容会在预编译时被“插入”到源文件中。</div>
+
+      <h3><span class="h-num">1.3</span>宏定义：<code class="inline">#define</code></h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>不带参数的宏</h4>
+          <pre class="formula light">#define PI 3.14159
+#define YES 1
+#define OUT printf("Hello\n")</pre>
+          <p class="small">宏体可以为空；作用域从定义处到文件结束，可用 <code class="inline">#undef</code> 取消；宏可嵌套，不能递归；字符串里的宏名不替换。</p>
+        </div>
+        <div class="card">
+          <h4>带参数的宏</h4>
+          <pre class="formula light">#define S(r) PI*r*r
+#define POWER(x) ((x)*(x))</pre>
+          <p class="small">宏名和左括号之间<b>不能有空格</b>；形参最好加括号，整个宏体再加一层括号；实参只是文本替换，可能被多次求值。</p>
+        </div>
+      </div>
+
+      <div class="callout warn"><span class="label">最大的坑</span>宏展开<b>先替换，后按 C 运算符优先级计算</b>。所以 <code class="inline">#define POWER(x) x*x</code> 遇到 <code class="inline">POWER(x+y)</code> 会变成 <code class="inline">x+y*x+y</code>，而不是 <code class="inline">(x+y)*(x+y)</code>。写宏时：<b>每个参数加括号，整个表达式再加括号</b>。</div>
+
+      <h4>例题 1-1：经典宏展开</h4>
+      <div class="card">
+        <pre class="formula">#define MA(x) x*(x-1)
+int a = 1, b = 2;
+printf("%d\n", MA(1 + a + b));</pre>
+        <p>展开时把 <code class="inline">x</code> 原样替换成 <code class="inline">1 + a + b</code>：</p>
+        <div class="formula">MA(1+a+b) → 1+a+b * (1+a+b-1)
+             = 1+1+2 * (1+1+2-1)
+             = 2 + 2*3 = 8</div>
+        <p class="small">答案：<b>8</b>。不要先算 <code class="inline">1+a+b=4</code> 再代入，宏不是函数，不会先求实参的值。</p>
+      </div>
+
+      <h4>例题 1-2：带括号的宏（往年选择题原型）</h4>
+      <div class="card">
+        <pre class="formula">#define AVG(a,b) (a+b)/2
+AVG(2, 4*2)</pre>
+        <div class="formula">→ (2 + 4*2) / 2 = (2+8)/2 = 5</div>
+        <p class="small">答案：<b>5</b>。注意：如果宏写成 <code class="inline">#define AVG(a,b) a+b/2</code>，结果就会变成 <code class="inline">2+8/2=6</code>。所以括号不是装饰，是分数。</p>
+      </div>
+
+      <h4>例题 1-3：宏与函数、副作用</h4>
+      <div class="card">
+        <pre class="formula">#define SQUARE(x) ((x)*(x))
+SQUARE(i++)   →  ((i++)*(i++))   // 未定义行为，i 被加两次</pre>
+        <p class="small">宏没有类型检查、没有函数调用开销，但会把实参展开多次；函数会在调用时先求实参值。考试里若问“宏和函数的区别”，答：<b>文本替换 vs 运行时调用；不检查类型；可能多次求值；宏可能增大代码体积</b>。</p>
+      </div>
+
+      <h3><span class="h-num">1.4</span>条件编译：一眼看懂即可</h3>
+      <pre class="formula">#if BYTE_ORDER == LITTLE_ENDIAN
+    /* 小端机上的写法 */
+#elif BYTE_ORDER == BIG_ENDIAN
+    /* 大端机上的写法 */
+#else
+    #error "unknown byte order"
+#endif</pre>
+      <p><code class="inline">#ifdef X</code>：定义了 X 就编译；<code class="inline">#ifndef X</code>：没定义就编译。头文件里的 <code class="inline">#ifndef FOO_H / #define FOO_H / #endif</code> 是“防止重复包含”的固定套路，和 IP 首部里的 <code class="inline">#if BYTE_ORDER</code> 是同一类工具。</p>
+
+      <h3><span class="h-num">1.5</span>选择题速查 + 自测</h3>
+      <div class="checklist">
+        <li>预处理在编译之前进行（对）。</li>
+        <li><code class="inline">#include "..."</code>：先当前目录，再标准目录（对）。</li>
+        <li>宏命令行不是 C 语句，行尾不加分号（对）。</li>
+        <li>宏名和参数表左括号之间不能有空格（对）。</li>
+        <li>宏体/形参不加括号，容易出优先级错误（对）。</li>
+        <li>宏替换不做语法检查、不做类型检查（对）。</li>
+      </div>
+      <details class="detail"><summary>自测：为什么 <code class="inline">#define S (r) PI*r*r</code> 是错的？</summary><div class="detail-body">宏名 <code class="inline">S</code> 和 <code class="inline">(r)</code> 之间有空格，预处理器会把它当成“不带参数的宏 S，宏体是 <code class="inline">(r) PI*r*r</code>”，而不是带参数宏。带参数宏的左括号必须<b>紧跟</b>宏名。</div></details>
+    </section>
+    <section class="section fade" id="c-bit">
+      <div class="section-head">
+        <div class="sec-num">02</div>
+        <div>
+          <h2>C 语言：位运算</h2>
+          <div class="sec-sub">选择题 1–2 题 + 15 分编程题的核心。只练 6 个运算符、5 个固定套路。</div>
+          <div class="sec-meta"><span class="tag must">选择 + 编程</span><span class="tag hot">固定套路</span><span class="tag under">从 0 开始数位</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>位运算就是“逐位操作”。把 <code class="inline">1 &lt;&lt; m</code> 想成一支<b>只照第 m 位的手电筒</b>：和它 OR 就把那一位置 1，和它的反码 AND 就把那一位置 0，和它 XOR 就把那一位翻转。</div>
+
+      <h3><span class="h-num">2.1</span>先补二进制：位号、权重、补码</h3>
+      <div class="card">
+        <p>一个 32 位 <code class="inline">int</code> 的位从右往左编号 <b>0, 1, 2, …, 31</b>；第 0 位是最低位（LSB），第 31 位是最高位（MSB）。第 m 位的权重是 <code class="inline">2^m</code>。</p>
+        <div class="formula">十进制 35 = 0x23 = 0010 0011
+位号：31 ... 7  6  5  4  3  2  1  0
+      0 ... 0  0  1  0  0  0  1  1
+                    ↑        ↑  ↑
+                  第5位    第1位 第0位</div>
+        <p class="small">第 5 位是 1，第 1 位是 1，第 0 位是 1；其余为 0。记住：<b>题目说“第 m 位”，默认从 0 开始</b>（slides 与往年题都这么约定）。</p>
+        <p class="small">负数用补码表示：<code class="inline">-1</code> 的 32 位全 1；<code class="inline">~0 = -1</code>。右移有符号负数时，高位补 0 还是补 1 由实现决定（算术右移通常补 1）；考试里的整数平均一般按非负整数处理。</p>
+      </div>
+
+      <h3><span class="h-num">2.2</span>6 个运算符</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>运算符</th><th>名称</th><th>规则 / 记忆</th><th>例子（8 位示意）</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">~</code></td><td>按位取反</td><td>0↔1；单目运算符</td><td><code class="inline">~0x23 = 0xDC</code></td></tr>
+            <tr><td><code class="inline">&amp;</code></td><td>按位与</td><td>两位都为 1 才为 1；常用来“取位/清 0”</td><td><code class="inline">0x23 &amp; 0x06 = 0x02</code></td></tr>
+            <tr><td><code class="inline">|</code></td><td>按位或</td><td>有一位为 1 就为 1；常用来“置 1”</td><td><code class="inline">0x23 | 0x06 = 0x27</code></td></tr>
+            <tr><td><code class="inline">^</code></td><td>按位异或</td><td>不同为 1，相同为 0；常用来“翻转位”</td><td><code class="inline">0x23 ^ 0x06 = 0x25</code></td></tr>
+            <tr><td><code class="inline">&lt;&lt;</code></td><td>左移</td><td>低位补 0；左移 1 位 ≈ 乘 2</td><td><code class="inline">0x23 &lt;&lt; 1 = 0x46</code></td></tr>
+            <tr><td><code class="inline">&gt;&gt;</code></td><td>右移</td><td>无符号/正数高位补 0；右移 1 位 ≈ 除以 2</td><td><code class="inline">0x23 &gt;&gt; 1 = 0x11</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn"><span class="label">别和逻辑运算混</span><code class="inline">&amp;</code> 是按位与，<code class="inline">&amp;&amp;</code> 是逻辑与；<code class="inline">|</code> 是按位或，<code class="inline">||</code> 是逻辑或；<code class="inline">~</code> 是按位取反，<code class="inline">!</code> 是逻辑非。<code class="inline">0x23 &amp; 0x04 = 0</code>，但 <code class="inline">0x23 &amp;&amp; 0x04 = 1</code>（两者都非零）。</div>
+      <div class="callout"><span class="label">优先级</span><code class="inline">~</code> 最高；<code class="inline">&lt;&lt; &gt;&gt;</code> 低于算术、高于关系；<code class="inline">&amp;</code> 低于 <code class="inline">==</code> 和关系运算；<code class="inline">^</code> 在 <code class="inline">&amp;</code> 之下；<code class="inline">|</code> 更低。所以 <code class="inline">if (x &amp; 0x20 != 0)</code> 实际是 <code class="inline">x &amp; (0x20 != 0)</code>，会错！<b>位运算表达式一律加括号</b>：<code class="inline">if ((x &amp; 0x20) != 0)</code>。</div>
+
+      <h3><span class="h-num">2.3</span>5 个必背套路（考试反复换皮）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>目标</th><th>写法</th><th>解释</th></tr></thead>
+          <tbody>
+            <tr><td>判断奇偶</td><td><code class="inline">(n &amp; 1) == 1</code> 为奇数<br><code class="inline">(n &amp; 1) == 0</code> 为偶数</td><td>最低位决定奇偶</td></tr>
+            <tr><td>取第 m 位</td><td><code class="inline">(n &gt;&gt; m) &amp; 1</code></td><td>右移把第 m 位移到最低位，再 &amp;1</td></tr>
+            <tr><td>第 m 位置 1</td><td><code class="inline">n | (1 &lt;&lt; m)</code></td><td>0|1=1，1|1=1，其余位不受影响</td></tr>
+            <tr><td>第 m 位清 0</td><td><code class="inline">n &amp; ~(1 &lt;&lt; m)</code></td><td>1&lt;&lt;m 取反后只有第 m 位是 0，其余全 1</td></tr>
+            <tr><td>第 m 位翻转</td><td><code class="inline">n ^ (1 &lt;&lt; m)</code></td><td>异或 1 翻转，异或 0 不变</td></tr>
+            <tr><td>求平均（正整数）</td><td><code class="inline">(n + m) &gt;&gt; 1</code></td><td>除以 2 的位运算写法；考试按老师这个写法</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>例题 2-1：n = 0x23（35）逐条练</h4>
+      <div class="grid-2">
+        <div class="card">
+          <ul class="clean">
+            <li>奇偶：<code class="inline">0x23 &amp; 1 = 1</code> → 奇数。</li>
+            <li>取第 5 位：<code class="inline">(0x23 &gt;&gt; 5) &amp; 1 = 1</code>。</li>
+            <li>第 2 位置 1：<code class="inline">0x23 | 0x04 = 0x27</code>（39）。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="clean">
+            <li>第 1 位清 0：<code class="inline">0x23 &amp; ~0x02 = 0x21</code>（33）。</li>
+            <li>第 5 位翻转：<code class="inline">0x23 ^ 0x20 = 0x03</code>。</li>
+            <li>5 和 7 平均：<code class="inline">(5+7) &gt;&gt; 1 = 6</code>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4>例题 2-2：把某位置 1 并打印前后二进制（往年编程题）</h4>
+      <div class="card">
+        <p>题目：输入整数 n 和 m，把 n 的第 m 位（从右往左、从 0 开始）置 1，打印 n 操作前、后的二进制序列。</p>
+        <div class="formula">核心：n = n | (1 &lt;&lt; m);  // 或 n |= (1U &lt;&lt; m);</div>
+        <p class="small">完整代码见 <a href="#code">§11 编程模板</a>。这里先记住：<b>“置 1 用或，清 0 用与上反码，翻转用异或”</b>，以及位号从 0 开始。</p>
+      </div>
+
+      <h3><span class="h-num">2.4</span>求平均：为什么是 <code class="inline">&gt;&gt; 1</code>？</h3>
+      <div class="card">
+        <p>右移 1 位，相当于把二进制整体除以 2、丢最低位；对于非负整数，<code class="inline">(n+m) &gt;&gt; 1</code> 与 <code class="inline">(n+m)/2</code> 的整数结果相同，但移位是位操作，速度更快。</p>
+        <div class="formula">n=5 (0101), m=7 (0111)
+n+m = 12 (1100)  →  &gt;&gt;1  →  6 (0110)</div>
+        <div class="callout warn"><span class="label">溢出提醒</span>如果 n、m 很大（接近 INT_MAX），<code class="inline">n+m</code> 可能先溢出。考试按老师写法 <code class="inline">(n+m)&gt;&gt;1</code> 即可；如果题目特别强调“防溢出”，可以改用 <code class="inline">(n &amp; m) + ((n ^ m) &gt;&gt; 1)</code>。先把基础写法练熟，不要本末倒置。</div>
+      </div>
+
+      <h3><span class="h-num">2.5</span>易错清单</h3>
+      <ul class="clean">
+        <li>位号从 0 开始：第 m 位对应 <code class="inline">1 &lt;&lt; m</code>，不是 <code class="inline">1 &lt;&lt; (m-1)</code>。</li>
+        <li>清 0 是 <code class="inline">n &amp; ~(1 &lt;&lt; m)</code>，不是 <code class="inline">n &amp; (1 &lt;&lt; m)</code>，也不是 <code class="inline">n ^ (1 &lt;&lt; m)</code>。</li>
+        <li><code class="inline">&amp;</code> 与 <code class="inline">==</code> 的优先级：写成 <code class="inline">(n &amp; 1) == 1</code>。</li>
+        <li>左移/右移不要移动负数位，也不要移动大于等于类型宽度的位数（未定义行为）。</li>
+        <li><code class="inline">printf("%b", x)</code> 不是老标准 C；但老师课件里用，<b>考试以老师写法为主</b>；只有环境不支持或题目要求固定 32 位时，才用循环取位。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="os">
+      <div class="section-head">
+        <div class="sec-num">03</div>
+        <div>
+          <h2>OS：中断与系统调用</h2>
+          <div class="sec-sub">选择题约 3 题。只抓两条主线：<b>谁主动、谁被动</b>；<b>都要进内核态</b>。</div>
+          <div class="sec-meta"><span class="tag must">选择 2–3 题</span><span class="tag hot">sendto 状态切换</span><span class="tag under">Net/3 对应</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>系统调用是“我主动去柜台办事”，中断是“我正在办事，被人按门铃叫去处理”。两者都要从<b>用户态</b>切到<b>内核态</b>，但一个同步、一个异步。</div>
+
+      <h3><span class="h-num">3.1</span>为什么要有用户态 / 内核态？</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>用户态（User Mode）</h4>
+          <ul class="clean">
+            <li>应用程序运行的状态；不能直接执行特权指令、不能直接访问网卡/磁盘等硬件、不能随意改内核内存。</li>
+            <li>想发网络数据，必须通过 <code class="inline">socket / sendto / recvfrom</code> 等系统调用“请求内核帮忙”。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>内核态（Kernel Mode）</h4>
+          <ul class="clean">
+            <li>操作系统内核运行的状态；可以执行特权指令、访问硬件、管理页表和中断。</li>
+            <li>中断处理程序、系统调用处理程序都在内核态运行；内核态不是“另一个进程”，而是 CPU 的一种特权级别。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout"><span class="label">选择题原话</span>“当一个应用程序调用 <code class="inline">sendto</code> 系统调用发送网络数据时，CPU 的状态会发生什么变化？”答案：<b>从用户态转换到内核态</b>（系统调用返回时再回到用户态）。</div>
+
+      <h3><span class="h-num">3.2</span>系统调用：主动进内核</h3>
+      <ol class="pretty">
+        <li>用户程序调用 C 库函数（如 <code class="inline">sendto</code>）；参数（fd、buf、len、目的地址）在用户空间准备好。</li>
+        <li>C 库把系统调用号放入寄存器，执行一条特殊的陷入指令（如 x86 的 <code class="inline">int 0x80</code> / <code class="inline">syscall</code>），CPU 从用户态切到内核态。</li>
+        <li>内核根据系统调用号查表，进入对应的处理函数（如 socket 层的发送函数），把用户数据拷贝到内核缓冲区 / mbuf。</li>
+        <li>内核完成或排队后返回；CPU 从内核态切回用户态，<code class="inline">sendto</code> 返回。</li>
+      </ol>
+      <div class="callout warn"><span class="label">注意</span>系统调用是<b>同步</b>的：进程主动发起，通常在当前进程上下文执行；如果资源没准备好，进程可能睡眠（阻塞），等条件满足再被唤醒。但它不是“硬件中断”。</div>
+
+      <h4>和本章网络代码的关系</h4>
+      <div class="formula light">用户调用 sendto
+  → 系统调用陷入内核（用户态 → 内核态）
+  → sosend（把用户数据拷进 mbuf）
+  → udp_output（填 UDP 首部、算校验和）
+  → ip_output → ether_output → lestart
+  → 返回用户态</div>
+      <p class="small">所以“发送”不是一条语句直接写网卡，而是：<b>系统调用 + 协议层处理 + 接口层排队</b>。这也是 §10 流程图右半边的主线。</p>
+
+      <h3><span class="h-num">3.3</span>中断：被动进内核</h3>
+      <div class="card">
+        <p><b>中断</b>是硬件或定时器发出的异步事件（网卡收到帧、发送完成、时钟到期、键盘按键）。CPU 在每条指令结束后检查中断；如果有，就：</p>
+        <ol class="pretty">
+          <li><b>保存现场</b>：把当前 PC、程序状态字、寄存器等保存到内核栈/保存区。</li>
+          <li><b>切换到内核态</b>，根据中断号查中断向量表，跳到中断服务程序（ISR）。</li>
+          <li><b>执行 ISR</b>：读设备状态、清中断、处理紧急事务；可能把耗时工作排入队列（下半部/软件中断）。</li>
+          <li><b>恢复现场</b>：返回到被中断程序的<b>断点</b>继续执行（通常是下一条将要执行的指令；被中断的可能是用户程序，也可能是内核代码）。中断没有“调用”它，所以这里不叫“调用点”。</li>
+        </ol>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>上半部 / 下半部（本课程的说法）</h4>
+          <ul class="clean">
+            <li><b>上半部：</b>硬件中断服务程序，快、不能睡眠；只做“取帧、清中断、排队列”。</li>
+            <li><b>下半部：</b>软件中断/延迟处理，稍后在合适时机执行较重的协议处理。</li>
+            <li>目的：缩短关中断/中断响应时间，避免丢帧，减少并发冲突。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Net/3 里的对应</h4>
+          <ul class="clean">
+            <li><code class="inline">leintr</code>：网卡硬件中断服务程序；收帧时调用 <code class="inline">leread</code>，发完/出错时调用 <code class="inline">lestart</code>。</li>
+            <li><code class="inline">ether_input</code>：不直接做 IP 处理，而是 <code class="inline">schednetisr(NETISR_IP)</code> 排入 <code class="inline">ipintrq</code>。</li>
+            <li><code class="inline">ipintr</code>：IP 软件中断，稍后从队列取包，分用给 <code class="inline">udp_input</code> 等。</li>
+            <li><code class="inline">splimp / splnet / splx</code>：提升/恢复中断屏蔽级别，保护队列和 PCB 等共享数据。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">3.4</span>系统调用 vs 中断：一张表记牢</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>对比项</th><th>系统调用（SC）</th><th>中断（Interrupt）</th></tr></thead>
+          <tbody>
+            <tr><td>发起者</td><td>进程主动请求</td><td>硬件/定时器/外设异步触发</td></tr>
+            <tr><td>时机</td><td>同步：程序执行到陷入指令时</td><td>异步：可能在任意两条指令之间</td></tr>
+            <tr><td>目的</td><td>请求内核服务（socket、sendto、read、write…）</td><td>响应设备/时钟事件，处理完继续原任务</td></tr>
+            <tr><td>入口</td><td>陷入指令 → 系统调用表</td><td>中断请求线 → 中断向量表</td></tr>
+            <tr><td>CPU 状态</td><td>用户态 → 内核态 → 用户态</td><td>（被中断者可能是用户/内核）→ 内核态 → 返回原状态</td></tr>
+            <tr><td>返回点</td><td>调用点之后的下一条指令</td><td>被中断程序的断点（下一条指令），不是“调用点”</td></tr>
+            <tr><td>例子</td><td>sendto、recvfrom、read、write、socket</td><td>网卡收到帧、发送完成、时钟中断</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout navy"><span class="label">一句话区分</span>系统调用是“<b>程序说：我要做这件事</b>”；中断是“<b>硬件说：你现在得处理我这件事</b>”。两者都进入内核态，但系统调用同步、由进程发起；中断异步、由硬件发起。</div>
+
+      <h3><span class="h-num">3.5</span>选择题快练</h3>
+      <div class="quiz" data-static="1">
+        <div class="card">
+          <p><b>1.</b> 应用程序调用 <code class="inline">sendto</code> 发送数据时，CPU 状态变化是（ ）。<br>
+          A. 内核态 → 用户态 &nbsp; B. 始终用户态 &nbsp; C. <b>用户态 → 内核态</b> &nbsp; D. 始终内核态</p>
+          <p><b>2.</b> 下列关于中断的说法，正确的是（ ）。<br>
+          A. 中断只能由用户程序主动发起 &nbsp; B. 中断处理程序运行在用户态 &nbsp; C. <b>中断是异步事件，处理程序在内核态运行</b> &nbsp; D. 中断一定发生在系统调用之后</p>
+          <p><b>3.</b> 系统调用和中断的共同点是（ ）。<br>
+          A. 都由硬件发起 &nbsp; B. 都是异步的 &nbsp; C. <b>都会使 CPU 进入内核态</b> &nbsp; D. 都一定返回到调用点</p>
+          <p class="small">答案：1-C；2-C；3-C。第 3 题：系统调用同步、中断异步，但都要进入内核态。D 错在“调用点”——中断是异步打断，没有调用点，返回的是断点（下一条指令）；只有系统调用才是“调用—返回”。</p>
+        </div>
+      </div>
+
+      <h3><span class="h-num">3.6</span>易错清单</h3>
+      <ul class="clean">
+        <li>中断处理程序不是“一个进程”，它运行在内核态，使用被中断任务的栈（或独立中断栈）。</li>
+        <li>系统调用不是硬件中断；它是同步的“陷入/异常”机制。</li>
+        <li>“中断”不等于“异常/陷入”；系统调用属于一种受控的陷入（trap），但考试选择题通常把“系统调用”和“硬件中断”分开问。</li>
+        <li><code class="inline">sendto</code> 返回时是内核态 → 用户态；题目若问“调用期间”则答“用户态 → 内核态”。</li>
+        <li><code class="inline">splimp</code> 比 <code class="inline">splnet</code> 屏蔽的范围更大：<code class="inline">splimp</code> 屏蔽网络 + 设备中断，<code class="inline">splnet</code> 主要屏蔽网络中断。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="overview">
+      <div class="section-head">
+        <div class="sec-num">04</div>
+        <div>
+          <h2>计网总览：分层、复用/分用、字节序</h2>
+          <div class="sec-sub">这是“计算题 + 简答 + 流程图”的共同基础。先建立一张全局地图，后面每个函数才知道自己在哪一层。</div>
+          <div class="sec-meta"><span class="tag must">选择 + 计算</span><span class="tag hot">三层分用字段</span><span class="tag under">htons 必考</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>分层像寄快递：应用层写信，传输层写“房间号”（端口），网络层写“小区地址”（IP），链路层贴“最后一段门牌”（MAC），物理层负责真正搬运。每层只认自己那一层的标签，这就是<b>复用/分用</b>。</div>
+
+      <h3><span class="h-num">4.1</span>五层模型与封装</h3>
+      <div class="grid-2">
+        <div class="card">
+          <div class="layer-stack">
+            <div class="layer l5"><b>应用层</b><span>HTTP / DNS / 你的程序</span></div>
+            <div class="layer l4"><b>传输层</b><span>UDP / TCP；端口号</span></div>
+            <div class="layer l3"><b>网络层</b><span>IP / ICMP；IP 地址</span></div>
+            <div class="layer l2"><b>数据链路层</b><span>Ethernet / ARP；MAC 地址</span></div>
+            <div class="layer l1"><b>物理层</b><span>电信号 / 光信号</span></div>
+          </div>
+          <p class="small">对等通信：两边同层“逻辑上”对话；实际数据是自上而下封装、自下而上解封装。</p>
+        </div>
+        <div class="card">
+          <h4>UDP 数据从上到下的“打包”</h4>
+          <div class="encap">
+            <div class="row"><span class="box data" style="flex:3">应用数据</span></div>
+            <div class="row"><span class="box udp" style="flex:1">UDP 首部 8B</span><span class="box data" style="flex:3">应用数据</span></div>
+            <div class="row"><span class="box ip" style="flex:1">IP 首部 20B</span><span class="box udp" style="flex:1">UDP 首部 8B</span><span class="box data" style="flex:3">应用数据</span></div>
+            <div class="row"><span class="box eth" style="flex:1">以太网首部 14B</span><span class="box ip" style="flex:1">IP 首部 20B</span><span class="box udp" style="flex:1">UDP 首部 8B</span><span class="box data" style="flex:3">应用数据</span><span class="box" style="flex:.6">FCS 4B</span></div>
+          </div>
+          <p class="small">FCS 由网卡硬件在发送时计算/接收时校验；<code class="inline">leread</code> 收到的帧会减去 14B 首部 + 4B CRC。UDP/IP 首部共 28B，加上以太网 14B（不含 FCS）是 42B。</p>
+        </div>
+      </div>
+
+      <h3><span class="h-num">4.2</span>复用 / 分用：考试就考这三个字段</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>层</th><th>首部字段</th><th>取值</th><th>接收方怎么分用</th></tr></thead>
+          <tbody>
+            <tr><td><b>以太网（链路层）</b></td><td><b>类型 Type</b>（2B）</td><td><code class="inline">0x0800</code> = IP；<code class="inline">0x0806</code> = ARP</td><td><code class="inline">ether_input</code> 用 <code class="inline">switch (ether_type)</code> 选择 <code class="inline">ipintrq</code> / <code class="inline">arpintrq</code> / <code class="inline">clnlintrq</code>，并 <code class="inline">schednetisr</code> 调度软件中断。</td></tr>
+            <tr><td><b>IP（网络层）</b></td><td><b>协议 Protocol</b>（1B）</td><td><code class="inline">1</code> = ICMP；<code class="inline">6</code> = TCP；<code class="inline">17</code> = UDP</td><td><code class="inline">ipintr</code> 用 <code class="inline">ip_protox[ip_p]</code> 找到 <code class="inline">inetsw</code> 里的 <code class="inline">pr_input</code>，直接调用 <code class="inline">udp_input</code> / <code class="inline">icmp_input</code> / <code class="inline">tcp_input</code>。</td></tr>
+            <tr><td><b>UDP（传输层）</b></td><td><b>端口 Port</b>（2B）</td><td>源端口、目的端口；0–1023 知名端口</td><td><code class="inline">udp_input</code> 用四元组（源/目的 IP、源/目的端口）查 PCB，找到对应 socket。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout navy"><span class="label">必背问答</span>“在 TCP/IP 协议栈中，以太网链路层、网络层、传输层分别通过首部哪一个域来实现复用？”<br>
+      <b>链路层：Type（类型）域；网络层：Protocol（协议）域；传输层：Port（端口）域。</b></div>
+
+      <h3><span class="h-num">4.3</span>字节序：0x1234 到底怎么放？</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>两种字节序</h4>
+          <ul class="clean">
+            <li><b>大端（Big-Endian）：</b>高字节放低地址。网络字节序规定用大端。</li>
+            <li><b>小端（Little-Endian）：</b>低字节放低地址。x86/x64 CPU 通常是小端。</li>
+            <li>16 位数 <code class="inline">0x1234</code> 在<b>小端</b>内存中从低地址到高地址是：<b>0x34, 0x12</b>；大端是 0x12, 0x34。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>为什么需要转换？</h4>
+          <p>网卡按网络字节序发送，CPU 按自己的主机序解释；如果主机是小端，不转换时端口 13（<code class="inline">0x000D</code>）会被当成 <code class="inline">0x0D00</code>（3328）。</p>
+          <div class="formula">htons(x)：16 位 主机序 → 网络序
+ntohs(x)：16 位 网络序 → 主机序
+htonl(x)：32 位 主机序 → 网络序
+ntohl(x)：32 位 网络序 → 主机序</div>
+          <p class="small">记忆：<b>h = host，n = network，s = short(16)，l = long(32)</b>。</p>
+        </div>
+      </div>
+      <div class="callout"><span class="label">host 不一定小端</span>“主机字节序”只是“当前机器自己的字节序”，不是“小端”的同义词。x86/x64 通常是 little-endian，但大端机（如部分 SPARC/PowerPC/MIPS、s390）也存在，ARM 等还可能是可切换端序。在 big-endian 主机上，<code class="inline">htons/ntohs</code> 实际不交换（网络序 = 主机序）；小端机才交换。写代码时统一调用 <code class="inline">htons</code> 即可，不要假设“host 一定是小端”再手动 byteswap。</div>
+      <div class="card">
+        <h4>IP 首部为什么还要 <code class="inline">#if BYTE_ORDER</code>？</h4>
+        <pre class="formula light">#if BYTE_ORDER == LITTLE_ENDIAN
+    u_char ip_hl:4, ip_v:4;
+#else
+    u_char ip_v:4, ip_hl:4;
+#endif</pre>
+        <p>IP 首部第一个字节的高 4 位是版本（4），低 4 位是首部长度（5 表示 20B）。C 的位段（bit-field）在内存中的分配顺序依赖 CPU 端序：小端机上“先声明的字段占低位”，所以要反过来声明，才能让 <code class="inline">ip_v</code> 落在高 4 位、<code class="inline">ip_hl</code> 落在低 4 位。这样两种机器构造出来的线上首部字节都是 <code class="inline">0x45</code>。</p>
+        <p class="small">这就是课后题“为什么需要两个 <code class="inline">#if</code>”的答案：<b>为了让位段在不同端序的机器上映射成同一个首部字节</b>，不是可选项，是跨平台正确性的要求。</p>
+      </div>
+
+      <h3><span class="h-num">4.4</span>Socket 与课本第一章代码</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>UDP 客户端最小代码（课件原例）</h4>
+          <pre class="formula">int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+struct sockaddr_in serv;
+serv.sin_family = AF_INET;
+serv.sin_addr.s_addr = inet_addr("140.252.1.32");
+serv.sin_port = htons(13);
+sendto(sockfd, buf, BUFSIZE, 0,
+       (struct sockaddr *)&serv, sizeof(serv));
+recvfrom(sockfd, buf, BUFSIZE, 0, NULL, NULL);</pre>
+          <p class="small">UDP 无连接：每次发送显式带目的 IP/端口；接收方 <code class="inline">recvfrom</code> 返回源地址和端口。</p>
+        </div>
+        <div class="card">
+          <h4>套接字描述符</h4>
+          <p>进程的文件描述符表是一个数组；<code class="inline">sockfd</code> 是这个数组的下标，指向打开文件表项，再指向 socket / inode 结构。所以“描述符”不是数据本身，而是<b>进程访问 socket 的句柄</b>。</p>
+          <ul class="clean">
+            <li><code class="inline">socket()</code>：创建 socket，返回描述符。</li>
+            <li><code class="inline">bind()</code>：绑定本地 IP/端口（服务器）。</li>
+            <li><code class="inline">sendto()</code>：发送到指定目的地址（UDP）。</li>
+            <li><code class="inline">recvfrom()</code>：接收并拿到源地址（UDP）。</li>
+            <li><code class="inline">close()</code>：关闭描述符。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout warn"><span class="label">第一章代码的简答题</span>“<code class="inline">htons</code> 函数的作用？正常运行时内核把发送数据遍历了几次？”<br>答案见 <a href="#short">§09 Q6</a>：<b>htons 把 16 位端口从主机字节序转成网络字节序</b>；正常开启 UDP 校验和时，用户数据被遍历 <b>3 次</b>：sendto 拷入 mbuf、udp_output 算校验和读取、驱动拷入网卡发送缓存。</div>
+
+      <h3><span class="h-num">4.5</span>H1 到 H2：一个包怎么走？（路由 + ARP）</h3>
+      <div class="callout warn"><span class="label">考试优先级</span>这段在 <b>CN Review 课件</b>里，但老师手写范围没有单独点名“H1→H2 过程”；它属于 IP 地址/子网/ARP 的支撑知识，<b>不是必须按大题背的 20 分题</b>。时间紧时只记“最小版”：同网直发；跨网找网关；H1 先 ARP 网关 MAC；R1 查路由再 ARP H2；MAC 逐跳变，IP 地址端到端不变。R1 路由表里 .48/.64 那两行可以先放一放。</div>
+      <div class="card">
+        <p><b>已知：</b>H1 = 202.99.98.18/28，H2 = 202.99.98.35/28，H3 = .51/28，H4 = .66/28；R1 的接口：Net1 = .17，Net2 = .34；R1 到 Net3（.48/28）、Net4（.64/28）的下一跳是 202.99.98.33；H1 的默认网关是 .17。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>目的网络</th><th>子网掩码</th><th>下一跳</th></tr></thead>
+            <tbody>
+              <tr><td>202.99.98.16/28</td><td>255.255.255.240</td><td>直接（Net1）</td></tr>
+              <tr><td>202.99.98.32/28</td><td>255.255.255.240</td><td>直接（Net2）</td></tr>
+              <tr><td>202.99.98.48/28</td><td>255.255.255.240</td><td>202.99.98.33</td></tr>
+              <tr><td>202.99.98.64/28</td><td>255.255.255.240</td><td>202.99.98.33</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ol class="pretty">
+          <li><b>H1 判断是否同网：</b><code class="inline">202.99.98.35 &amp; 255.255.255.240 = 202.99.98.32</code>，与 H1 所在网络 .16 不同，所以不能直接交付，交给默认网关 R1（.17）。</li>
+          <li><b>H1 发帧：</b>通过 ARP 解析 R1 的 MAC；帧的目的 MAC 是 R1，源 MAC 是 H1；帧内 IP 源 .18、目的 .35。</li>
+          <li><b>R1 收帧：</b>去掉以太网首尾，得到 IP 数据报；查路由表，目的网络 .32 是直连，下一跳“直接”。</li>
+          <li><b>R1 发帧：</b>ARP 解析 H2（.35）的 MAC；帧的目的 MAC 是 H2，源 MAC 是 R1 的 Net2 接口；IP 不变（TTL 减 1，首部校验和重算）。</li>
+          <li><b>H2 收帧：</b>去掉以太网首尾，确认 IP 目的地址是自己，交给 IP 层，再上送 UDP。</li>
+        </ol>
+        <p class="small">关键：<b>跨网段时，IP 地址始终是最终目的 H2，MAC 地址逐跳改变</b>（H1→R1，R1→H2）。这就是“网络层端到端、链路层逐跳”的区别。</p>
+      </div>
+
+      <h3><span class="h-num">4.6</span>考场速答：复用/分用</h3>
+      <div class="formula">以太网 Type：0x0800 = IP，0x0806 = ARP
+IP Protocol：1 = ICMP，6 = TCP，17 = UDP
+UDP Port：源端口 + 目的端口，查 PCB
+一句话：每层在首部写“下一层是谁”，接收方读字段、把数据交给对应模块。</div>
+    </section>
+    <section class="section fade" id="ethernet">
+      <div class="section-head">
+        <div class="sec-num">05</div>
+        <div>
+          <h2>接口层：以太网与帧处理</h2>
+          <div class="sec-sub">简答 Q1/Q5 的主场，也是流程图的下半段。抓住 5 个函数：leintr、leread、ether_input、ether_output、lestart。</div>
+          <div class="sec-meta"><span class="tag must">简答必考</span><span class="tag hot">广播/多播顺序</span><span class="tag under">CRC/奇偶校验</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>网卡是“门卫”，<code class="inline">leintr</code> 是门卫听到门铃后的第一反应：<b>收帧就喊 leread，发完就喊 lestart</b>；<code class="inline">ether_input</code> 看“类型”把帧分给 IP/ARP；<code class="inline">ether_output</code> 把 IP 包贴上以太网门牌，排到发送队列。</div>
+
+      <h3><span class="h-num">5.1</span>以太网帧：14 字节首部 + 数据 + 4 字节 FCS</h3>
+      <div class="diagram-scroll">
+        <div class="frame">
+          <div class="f dst"><b>目的 MAC</b><span>6 B</span></div>
+          <div class="f src"><b>源 MAC</b><span>6 B</span></div>
+          <div class="f type"><b>类型</b><span>2 B</span></div>
+          <div class="f data"><b>数据（IP 包 / ARP 等）</b><span>46–1500 B</span></div>
+          <div class="f fcs"><b>FCS/CRC</b><span>4 B</span></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>必背数字</h4>
+          <ul class="clean">
+            <li>以太网首部（<code class="inline">struct ether_header</code>）：<b>14 B</b>（目的 6 + 源 6 + 类型 2）。</li>
+            <li>MTU：<b>1500 B</b>；帧最小 <b>64 B</b>（含 FCS），最大 <b>1518 B</b>。</li>
+            <li>数据字段最小 46 B：IP 包太短时由网卡补 padding；所以“IP 总长度”可能小于“以太网数据长度”。</li>
+            <li>FCS：4 B CRC；由硬件发送时计算、接收时校验；<code class="inline">leread</code> 会把 14 + 4 从长度里减掉。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>MAC 地址与类型</h4>
+          <ul class="clean">
+            <li>MAC 48 位；<b>第一字节最低位 = 0</b> 单播；= 1 多播；<code class="inline">ff:ff:ff:ff:ff:ff</code> 广播。</li>
+            <li>广播是“特殊的多播”：所有位都是 1，因此也满足多播条件。</li>
+            <li>类型：<code class="inline">0x0800</code> IP；<code class="inline">0x0806</code> ARP；<code class="inline">0x86DD</code> IPv6（本课程不展开）。</li>
+            <li><code class="inline">ether_type</code> 在线上是网络字节序，<code class="inline">leread</code> 用 <code class="inline">ntohs</code> 转成主机序。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">5.2</span>差错检测：奇偶校验与 CRC</h3>
+      <h4>奇偶校验（Parity Checking）</h4>
+      <div class="card">
+        <p>在数据位后加 1 位校验位，使整个码字中“1”的个数为奇数（奇校验）或偶数（偶校验）。</p>
+        <div class="formula light">数据 1101001 有 4 个 1
+偶校验：加 0 → 11010010（共 4 个 1，偶数）
+奇校验：加 1 → 11010011（共 5 个 1，奇数）</div>
+        <ul class="clean">
+          <li><b>能检测：</b>奇数个位出错（如 1 位、3 位）。</li>
+          <li><b>不能检测：</b>偶数个位同时出错（如 2 位），因为 1 的个数奇偶性不变。</li>
+          <li><b>不能纠正</b>（不知道哪位错）；二维奇偶校验可以检测并纠正 1 位错（课件“2 维奇偶校验”）。</li>
+        </ul>
+      </div>
+
+      <h4>CRC：把“除法余数”附在数据后面</h4>
+      <div class="card">
+        <p><b>生成多项式 G：</b>r+1 位比特串（最高位和最低位通常为 1）；<b>r</b> 是校验位位数。发送方：</p>
+        <ol class="pretty">
+          <li>在数据 D 后面补 <b>r 个 0</b>，得到 D·2<sup>r</sup>。</li>
+          <li>用 <b>模 2 除法</b>（逐位异或，不借位）除以 G，得到 r 位余数 R。</li>
+          <li>把余数 R 替换掉补的 r 个 0，发送 <b>D·2<sup>r</sup> ⊕ R</b>（即“数据 + CRC”）。</li>
+          <li>接收方用同样的 G 去除收到的完整码字；余数为 <b>0</b> 表示未检出错误；非 0 表示检测到错误。</li>
+        </ol>
+        <div class="formula">D·2^r = Q·G ⊕ R      →      发送：D·2^r ⊕ R
+接收： (D·2^r ⊕ R) ÷ G 的余数 = 0（无错）</div>
+        <p class="small">CRC 能检测所有突发长度 &lt; r+1 的错误；实际以太网用 CRC-32（FCS 4B），课件用小例子手算。</p>
+      </div>
+
+      <h4>例题 5-1（课件原例）：D = 1101011011，G = 10011</h4>
+      <div class="card">
+        <p>G 有 5 位，所以 r = 4，补 4 个 0：<code class="inline">11010110110000</code>。做模 2 除法：</p>
+        <pre class="formula">11010110110000
+ 10011
+ -----
+ 01001110110000
+   10011
+   -----
+   00000010110000
+        10011
+        -----
+        00000000101000
+              10011
+              -----
+              00000000001110   ← 余数 R = 1110</pre>
+        <p>所以：<b>CRC = 1110</b>；发送帧 = <b>11010110111110</b>。</p>
+        <p><b>校验：</b>接收方把 <code class="inline">11010110111110</code> 再除以 <code class="inline">10011</code>，余数为 <b>0000</b>，说明未检出错误。</p>
+        <p class="small">手算口诀：<b>把 G 对齐当前最高位 1，异或；最高位变 0 就往下移；最后剩下的 r 位就是余数</b>。不要做十进制除法，也不要用减法借位。</p>
+      </div>
+
+      <h4>例题 5-2（课后作业）：收到 10110011010，G(x) = x<sup>4</sup>+x<sup>3</sup>+1</h4>
+      <div class="card">
+        <p><b>(1) G 的位串：</b>最高次 4 → 5 位；系数：x<sup>4</sup>、x<sup>3</sup>、x<sup>0</sup> 为 1，其余为 0 → <b>11001</b>。</p>
+        <p><b>(2) 是否出错：</b>接收序列有 11 位；G 有 5 位，r=4。补 4 个 0 后除：</p>
+        <pre class="formula">101100110100000
+ 11001
+ -----
+ 011110110100000
+  11001
+  -----
+  000111110100000
+     11001
+     -----
+     000001100100000
+         11001
+         -----
+         000000000000000   ← 余数 0000</pre>
+        <p>余数为 0，<b>未检出错误</b>（不能保证绝对无错，但按 CRC 规则认为通过）。</p>
+        <p><b>(3) 发送数据与 CRC：</b>完整码字 11 位 = 数据 7 位 + CRC 4 位。所以<b>发送数据 = 1011001</b>，<b>CRC = 1010</b>；完整发送帧 = <b>10110011010</b>。</p>
+        <div class="callout"><span class="label">怎么分</span>“数据位 = 总位数 − r”，即 11−4=7 位；前 7 位是原始数据，后 4 位是 CRC。如果题目给的是“待发送数据”，则先补 0 再求余。</div>
+      </div>
+
+      <h3><span class="h-num">5.3</span>接收路径：leintr → leread → ether_input</h3>
+      <div class="callout navy"><span class="label">先记调用链</span><b>网卡收到帧 → 硬件中断 leintr → leread 把帧读进 mbuf → ether_input 按类型分用 → 排入 ipintrq / arpintrq → 软件中断 ipintr。</b>（注意：ether_input 不直接调用 ipintr！）</div>
+
+      <h4>leintr：网卡中断服务程序</h4>
+      <div class="card">
+        <ul class="clean">
+          <li><b>收到新帧：</b>调用 <code class="inline">leread</code>，把帧从网卡接收缓冲区搬到内核 mbuf 链，再交给 <code class="inline">ether_input</code>。这样硬件接收缓冲区被腾空，才能继续收下一帧。</li>
+          <li><b>发送完成 / 发送出错：</b>更新接口统计，复位/确认硬件，调用 <code class="inline">lestart</code> 去发送队列里的下一帧。</li>
+          <li>所以 <code class="inline">leintr</code> 同时处理“收”和“发”两类中断；它不是只负责收帧。详细答案见 <a href="#short">§09 Q1</a>。</li>
+        </ul>
+      </div>
+
+      <h4>leread：把帧搬进 mbuf，并做第一轮检查</h4>
+      <div class="card">
+        <p>调用参数：<code class="inline">unit</code>（哪块网卡）、<code class="inline">buf</code>（接收缓冲区）、<code class="inline">len</code>（含首部和 CRC 的字节数）。关键步骤：</p>
+        <ol class="pretty">
+          <li>把 <code class="inline">buf</code> 当成 <code class="inline">ether_header</code>；<code class="inline">ether_type</code> 用 <code class="inline">ntohs</code> 转主机序。</li>
+          <li><code class="inline">len = len - 14 - 4</code>，得到数据长度；若 <code class="inline">len &lt;= 0</code>，是 runt packet，统计并丢弃。</li>
+          <li>判断目的 MAC：广播 → 置 <code class="inline">M_BCAST</code>；多播 → 置 <code class="inline">M_MCAST</code>。</li>
+          <li>若有 BPF，先 <code class="inline">bpf_tap</code>；若目的 MAC 既不是广播/多播、也不是本机，丢弃。</li>
+          <li><code class="inline">m_devget</code> 把“以太网首部之后”的数据复制成 mbuf 链；把 flags 写入 mbuf；调用 <code class="inline">ether_input</code>。</li>
+        </ol>
+        <p class="small"><b>为什么 leread 和 ether_input 都判断广播/多播？</b>课件答案：有些内核编译时可能没有包含 BPF 代码，因此这个测试必须在 <code class="inline">ether_input</code> 里再做一次；<code class="inline">leread</code> 的判断主要服务于 BPF/驱动层，<code class="inline">ether_input</code> 的判断服务于协议处理和统计。</p>
+      </div>
+
+      <h4>ether_input：按 Type 分用，排入软件中断队列</h4>
+      <div class="card">
+        <ol class="pretty">
+          <li>接口未启动（<code class="inline">IFF_UP</code> 为 0）→ 丢弃。</li>
+          <li>更新时间、字节统计（<code class="inline">m-&gt;m_pkthdr.len + 14</code>）。</li>
+          <li><b>先判广播、再判多播</b>：广播 → <code class="inline">M_BCAST</code>；否则若第一字节最低位为 1 → <code class="inline">M_MCAST</code>；两者任一成立则 <code class="inline">if_imcasts++</code>。</li>
+          <li>按 <code class="inline">ether_type</code> switch：IP → <code class="inline">schednetisr(NETISR_IP)</code>，入 <code class="inline">ipintrq</code>；ARP → 调度 ARP，入 <code class="inline">arpintrq</code>；其他类型超过 <code class="inline">ETHERMTU</code> 丢弃。</li>
+          <li><code class="inline">splimp</code> 保护下检查队列是否满（默认每队列 50），未满则 <code class="inline">IF_ENQUEUE</code>；最后 <code class="inline">splx</code> 恢复。</li>
+        </ol>
+        <p class="small"><b>为什么用软件中断？</b><code class="inline">ether_input</code> 在硬件中断上下文里；把 IP 处理排到 <code class="inline">ipintrq</code>，稍后由 <code class="inline">ipintr</code> 软件中断执行，可以缩短硬件中断占用时间、避免在 ISR 里做复杂协议处理。这是 §03 上半部/下半部在 Net/3 的落地。</p>
+      </div>
+
+      <h4>Q：广播地址为什么也满足多播条件？顺序能不能换？</h4>
+      <div class="card">
+        <p>广播地址 <code class="inline">ff:ff:ff:ff:ff:ff</code> 的第一个字节是 <code class="inline">0xFF</code>，最低位为 1，所以它也满足 <code class="inline">eh-&gt;ether_dhost[0] &amp; 1</code>。广播是“特殊的多播”。因此必须<b>先判广播</b>，再用 <code class="inline">else if</code> 判多播；否则广播会被误判成多播，<code class="inline">M_BCAST</code> 永远不被设置。若删掉 <code class="inline">else</code>，广播会同时打上两个标志，下游无法区分，逻辑就不互斥了。完整答案见 <a href="#short">§09 Q5</a>。</p>
+      </div>
+
+      <h3><span class="h-num">5.4</span>发送路径：ether_output → if_snd → if_start/lestart</h3>
+      <div class="counter">
+        <ol class="pretty">
+          <li><b>ether_output 被 ip_output 调用：</b>检查接口是否 up/running；更新统计/时间；若目的地址是环回，复制一份交给 <code class="inline">looutput</code>。</li>
+          <li><b>路由 / ARP：</b>根据目的 IP 找下一跳；若 ARP 缓存没有对应 MAC，调用 <code class="inline">arpresolve</code> 发 ARP 请求，当前包先排队/返回；ARP 应答由 <code class="inline">arpintr</code> 处理，之后重新发送。</li>
+          <li><b>贴以太网首部：</b><code class="inline">M_PREPEND</code> 预留 14B；目的 MAC 放 <code class="inline">eh-&gt;ether_dhost</code>，源 MAC 放 <code class="inline">eh-&gt;ether_shost</code>，类型 <code class="inline">htons(type)</code> 放 <code class="inline">eh-&gt;ether_type</code>。</li>
+          <li><b>排队：</b><code class="inline">splimp</code> 保护下把 mbuf 放入 <code class="inline">ifp-&gt;if_snd</code> 发送队列；如果队列满，丢弃并返回 <code class="inline">ENOBUFS</code>。</li>
+          <li><b>启动发送：</b>若接口没有 <code class="inline">IFF_OACTIVE</code>，调用 <code class="inline">if_start</code>（对 LANCE 就是 <code class="inline">lestart</code>）。<code class="inline">if_start</code> 是 ifnet 里的函数指针，具体网卡有具体实现。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h4>lestart 与“连续发送”</h4>
+        <ul class="clean">
+          <li><code class="inline">lestart</code> 从 <code class="inline">if_snd</code> 队首取一个 mbuf，交给 LANCE 网卡的发送缓冲区并启动硬件；若队列空或设备忙，就返回/标记 <code class="inline">IFF_OACTIVE</code>。</li>
+          <li>硬件发完一帧后产生发送完成中断 → <code class="inline">leintr</code> → 清状态、调 <code class="inline">lestart</code> → 发下一帧；队列不空就形成“中断驱动的自动发送循环”，不需要 CPU 轮询。</li>
+          <li>接收侧同理：<code class="inline">leintr</code> 调 <code class="inline">leread</code> 把帧取走，硬件接收缓冲区腾空，才能继续收下一帧。</li>
+        </ul>
+        <div class="formula light">发送：ether_output → if_snd 队列 → if_start/lestart → 网卡
+发送完成中断：leintr → lestart → 下一帧
+接收：网卡 → leintr → leread → ether_input → 上层</div>
+      </div>
+
+      <h3><span class="h-num">5.5</span>小 Q&amp;A：以太网多播 = IP 多播吗？</h3>
+      <div class="card">
+        <p><b>不等于。</b>以太网多播/广播是<b>链路层</b>的地址特性（MAC 第一字节最低位为 1 / 全 1）；IP 多播是<b>网络层</b>的地址（224.0.0.0/4），IP 广播是 255.255.255.255 或子网广播。IP 多播/广播需要映射成以太网多播/广播地址才能在同一链路上传输；但“链路层多播帧”不一定承载 IP 多播，也可能是 ARP 等其他协议。</p>
+        <p class="small">课件思考题：“以太网多播(广播) == IP 多播数据报(广播)？”答案：不是同一层概念，不能画等号。</p>
+      </div>
+
+      <h3><span class="h-num">5.6</span>接口层速记卡</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>函数</th><th>一句话职责</th><th>关键点</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">leintr</code></td><td>网卡中断服务程序</td><td>收帧调 leread；发完/出错调 lestart；清中断、更新统计</td></tr>
+            <tr><td><code class="inline">leread</code></td><td>把收到的帧读进 mbuf</td><td>减 14+4；判广播/多播；BPF；m_devget；调 ether_input</td></tr>
+            <tr><td><code class="inline">ether_input</code></td><td>按 Type 分用并排队</td><td>先广播后多播 else if；IP→ipintrq；ARP→arpintrq；schednetisr</td></tr>
+            <tr><td><code class="inline">ether_output</code></td><td>给 IP 包贴以太网首部并排队</td><td>ARP 解析；目的/源 MAC；类型；if_snd；if_start</td></tr>
+            <tr><td><code class="inline">lestart</code></td><td>从发送队列取帧交给硬件</td><td>设备忙则 OACTIVE；发送完成中断再调它</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="section fade" id="ip">
+      <div class="section-head">
+        <div class="sec-num">06</div>
+        <div>
+          <h2>IP 层：首部、校验和、分片、地址</h2>
+          <div class="sec-sub">选择题的“重灾区”，也是计算题和流程图的中心。先记首部字段，再练校验和/分片，最后补子网与路由聚合。</div>
+          <div class="sec-meta"><span class="tag must">选择 + 计算</span><span class="tag hot">分片/子网/聚合</span><span class="tag under">ipintr 分用</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>IP 是“尽力而为的邮政系统”：只负责按地址把包从源送到目的，不保证可靠、不保证顺序；坏了由上层/ICMP 报告。IP 首部只保护自己（首部校验和），数据由 UDP/TCP 自己保护。</div>
+
+      <h3><span class="h-num">6.1</span>IPv4 首部：20 字节起步，按 4 字节对齐</h3>
+      <div class="diagram-scroll">
+        <div class="bit-grid">
+          <div class="cell b4">版本 4b</div><div class="cell b4">首部长 4b</div><div class="cell b8">服务类型 TOS</div><div class="cell b16">总长度（字节）</div>
+          <div class="cell b16">标识 ID（16b）</div><div class="cell b3">标志 3b</div><div class="cell b13">片偏移 13b（8B 为单位）</div>
+          <div class="cell b8">TTL</div><div class="cell b8">协议 Protocol</div><div class="cell b16">首部校验和</div>
+          <div class="cell b32">源 IP 地址（32b）</div>
+          <div class="cell b32">目的 IP 地址（32b）</div>
+          <div class="cell b32 dim">选项（0–40B，可无）+ 填充到 4B 边界</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>位数/字节</th><th>作用与考点</th></tr></thead>
+          <tbody>
+            <tr><td>版本 / 首部长度</td><td>4b + 4b</td><td>版本=4；首部长度以 <b>4B</b> 为单位。值 5 表示 20B；最大 15 表示 60B。所以 <code class="inline">ip_hl &lt;&lt; 2</code> 才是字节数。</td></tr>
+            <tr><td>服务类型 TOS</td><td>8b</td><td>优先级/时延/吞吐等；一般只记“有这一字段”。</td></tr>
+            <tr><td>总长度</td><td>16b</td><td>首部 + 数据，单位字节；最大 65535。分片后每片都有自己的总长度。</td></tr>
+            <tr><td>标识 ID</td><td>16b</td><td>同一原始数据报的分片用相同 ID，目的主机靠它重组。</td></tr>
+            <tr><td>标志 + 片偏移</td><td>3b + 13b</td><td>标志：DF（不分片）、MF（还有分片）；偏移以 <b>8B</b> 为单位。</td></tr>
+            <tr><td>TTL</td><td>8b</td><td>每经过一个路由器减 1；为 0 时丢弃并发送 ICMP Time Exceeded。traceroute 就利用它。</td></tr>
+            <tr><td>协议</td><td>8b</td><td>1=ICMP，6=TCP，17=UDP；<code class="inline">ipintr</code> 用它分用。</td></tr>
+            <tr><td>首部校验和</td><td>16b</td><td>只校验首部（含选项），不校验数据；每跳 TTL 变，重新计算。</td></tr>
+            <tr><td>源 / 目的地址</td><td>32b + 32b</td><td>端到端不变（NAT 例外）；MAC 地址逐跳改变。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn"><span class="label">别混</span><code class="inline">ip_hl</code> 是“几个 4 字节”，不是“几个字节”；<code class="inline">ip_len</code> 是“首部+数据”的总字节数；片偏移是“几个 8 字节”。这三个单位是计算题最爱设的坑。</div>
+
+      <h3><span class="h-num">6.2</span>IP 首部校验和：只保首部，逐跳重算</h3>
+      <div class="card">
+        <p><b>算法（Internet checksum）：</b>发送方把校验和字段先置 0；把首部按 16 位分组；做<b>反码和</b>（进位回卷到低位）；最后取反，填入校验和字段。接收方把首部（含校验和）按同样方法求和，若得到 <b>0xFFFF</b>（取反为 0）则通过。</p>
+        <p><b>为什么只算首部？</b>路由器每跳都要改 TTL，首部校验和必须重算；数据部分不归 IP 管，交给 UDP/TCP 校验。如果 IP 也校验数据，路由器转发代价太大。</p>
+      </div>
+      <h4>例题 6-1：一个 20B 的 IP 首部求校验和</h4>
+      <div class="card">
+        <p>设字段：版本/IHL=0x45，TOS=0x00，总长度=20（0x0014），ID=0x1234，标志/偏移=0，TTL=64（0x40），协议=17（0x11），校验和先置 0，源=192.168.1.1，目的=192.168.1.2。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>16 位分组</th><th>4500</th><th>0014</th><th>1234</th><th>0000</th><th>4011</th><th>0000</th><th>C0A8</th><th>0101</th><th>C0A8</th><th>0102</th></tr></thead>
+            <tbody><tr><td>含义</td><td>Ver/IHL+TOS</td><td>总长度</td><td>ID</td><td>标志/偏移</td><td>TTL+协议</td><td>校验和(置0)</td><td>源高16</td><td>源低16</td><td>目的高16</td><td>目的低16</td></tr></tbody>
+          </table>
+        </div>
+        <div class="formula">求和：0x4500+0x0014+0x1234+0x0000+0x4011+0x0000+0xC0A8+0x0101+0xC0A8+0x0102
+    = 0x21AAC
+进位回卷：0x1AAC + 0x2 = 0x1AAE
+取反：  ~0x1AAE = 0xE551
+所以 IP 首部校验和 = E551</div>
+        <p><b>验证：</b>把 0xE551 放回校验和字段再求和，<code class="inline">0x21AAC + 0xE551 = 0x2FFFD</code>；回卷 <code class="inline">0xFFFD + 2 = 0xFFFF</code>，通过。</p>
+        <p class="small">注意：TOS 是 1 个字节，和版本/IHL 拼成 0x4500；不要把 TOS 另算一个 16 位字（多算一个 0 虽然不改变反码和，但容易乱）。</p>
+      </div>
+
+      <h3><span class="h-num">6.3</span>分片：把大包切成 MTU 能装的片</h3>
+      <div class="card">
+        <p><b>规则：</b>每片的数据长度（除最后一片外）必须是 <b>8 的倍数</b>；每片都有自己的 IP 首部；同一个原始包的分片有相同 ID；<b>DF=1</b> 时不允许分片，若 MTU 不够则丢弃并回 ICMP“需要分片但 DF 置位”（类型 3、代码 4）；<b>MF=1</b> 表示“后面还有片”，最后一片 MF=0；片偏移 = 该片数据在原始数据中的起始字节 / 8。</p>
+        <p><b>重组：</b>在目的主机进行（IPv4 中间路由器一般不重组）；用 ID、源/目的 IP、协议、偏移、MF 判断；收齐后按偏移排好；有定时器，超时丢片并可能回 ICMP Time Exceeded（代码 1）。</p>
+      </div>
+      <h4>例题 6-2（课件原例）：总长度 4820B，IP 首部 20B，MTU = 1420B</h4>
+      <div class="card">
+        <p>数据部分 = 4820 − 20 = <b>4800B</b>。每片最多带 <code class="inline">1420 − 20 = 1400B</code>；1400 是 8 的倍数，正好。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>片</th><th>数据长度</th><th>IP 总长度</th><th>MF</th><th>DF</th><th>片偏移（8B 为单位）</th><th>字节范围</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>0</td><td>0–1399</td></tr>
+              <tr><td>2</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>175</td><td>1400–2799</td></tr>
+              <tr><td>3</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>350</td><td>2800–4199</td></tr>
+              <tr><td>4</td><td>600</td><td>620</td><td>0</td><td>0</td><td>525</td><td>4200–4799</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">计算：4800 ÷ 1400 = 3 余 600 → 4 片；偏移：0、1400/8=175、2800/8=350、4200/8=525。每片首部 20B，总长度 = 数据长度 + 20。DF 都置 0（允许分片）。</p>
+      </div>
+
+      <h3><span class="h-num">6.4</span>IP 地址、子网与 VLSM</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>分类地址（课件表）</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>类</th><th>首字节范围</th><th>用途</th></tr></thead>
+              <tbody>
+                <tr><td>A</td><td>0–127（常用 1–126）</td><td>超大网络</td></tr>
+                <tr><td>B</td><td>128–191</td><td>中等网络</td></tr>
+                <tr><td>C</td><td>192–223</td><td>小型网络</td></tr>
+                <tr><td>D</td><td>224–239</td><td>多播</td></tr>
+                <tr><td>E</td><td>240–247</td><td>试验</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">判断：93.6.34.11→A；205.7.88.21→C；131.90.7.60→B；204.30.71.34→C；195.79.8.29→C。127.0.0.0/8 是环回；10/8、172.16/12、192.168/16 是私有地址。</p>
+        </div>
+        <div class="card">
+          <h4>三个公式</h4>
+          <div class="formula light">网络地址 = IP &amp; 掩码
+广播地址 = 网络地址 | ~掩码
+可用主机数 = 2^(32−前缀) − 2
+（减 2：网络地址和广播地址）</div>
+          <p class="small">例：202.99.98.35/28 → 网络 <b>202.99.98.32</b>，广播 <b>202.99.98.47</b>，可用 .33–.46（14 个）。</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>前缀</th><th>掩码</th><th>可用主机</th></tr></thead>
+              <tbody>
+                <tr><td>/28</td><td>255.255.255.240</td><td>14</td></tr>
+                <tr><td>/27</td><td>255.255.255.224</td><td>30</td></tr>
+                <tr><td>/26</td><td>255.255.255.192</td><td>62</td></tr>
+                <tr><td>/24</td><td>255.255.255.0</td><td>254</td></tr>
+                <tr><td>/22</td><td>255.255.252.0</td><td>1022</td></tr>
+                <tr><td>/20</td><td>255.255.240.0</td><td>4094</td></tr>
+                <tr><td>/16</td><td>255.255.0.0</td><td>65534</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h4>例题 6-3（作业原题）：最多 709 台设备，怎么选掩码/地址类？</h4>
+      <div class="card">
+        <p><b>(1) VLSM：</b>需要 <code class="inline">2^h − 2 ≥ 709</code>。2<sup>9</sup>−2=510 不够，2<sup>10</sup>−2=1022 够 → h=10 位主机号 → 前缀 <b>/22</b> → 掩码 <b>255.255.252.0</b>。这就是“最长可达”的掩码（再长就装不下 709 台）。</p>
+        <p><b>(2) 有类地址：</b>A 类可用 2<sup>24</sup>−2 太多，C 类只有 254 台不够，<b>B 类最合适</b>（65534 个可用地址，最接近 709 的需求）。</p>
+        <p><b>(3) 地址空间使用效率：</b></p>
+        <div class="formula light">VLSM：709 / (1024−2) = 709 / 1022 ≈ 69.37%
+B 类：709 / (65536−2) = 709 / 65534 ≈ 1.08%</div>
+        <p class="small">若题目问“最多 3470 台”：2<sup>12</sup>−2=4094 → /20（255.255.240.0）；B 类效率 3470/65534 ≈ 5.29%（和课件一致）。VLSM 效率 3470/4094 ≈ 84.76%。</p>
+      </div>
+
+      <h4>例题 6-4：路由聚合 / 最长前缀匹配</h4>
+      <div class="card">
+        <p><b>聚合方法：</b>把目的网络写成二进制，找所有网络的<b>最长公共前缀</b>；聚合后的网络号就是公共前缀后面补 0。注意：聚合不能把未分配的地址也包进来；若会，就不能聚合。</p>
+        <div class="formula light">10.1.0.0/24、10.1.1.0/24、10.1.2.0/24、10.1.3.0/24
+第三字节：00000000、00000001、00000010、00000011
+最长公共前缀：前 22 位（10.1.000000xx.0）→ 聚合为 10.1.0.0/22</div>
+        <p>课件里 202.99.98.16/28、.32/28、.48/28、.64/28 这四个子网：它们不是连续的 2 的幂对齐块（16、32、48、64），强行聚合成更短前缀会包含未使用的地址；所以 R1 的路由表保留四条 /28（.48 和 .64 走下一跳 .33）。</p>
+        <p><b>最长前缀匹配：</b>路由表里若有多条都能匹配，选前缀最长（掩码最具体）的那条。默认路由 <code class="inline">0.0.0.0/0</code> 最短，最后才用。</p>
+      </div>
+
+      <h3><span class="h-num">6.5</span>ipintr / ip_forward / ip_output</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>ipintr：收到 IP 包先验证，再分用/转发</h4>
+          <ol class="pretty">
+            <li>从 <code class="inline">ipintrq</code> 取包；检查版本=4、首部长度≥20、总长度合法。</li>
+            <li>校验首部校验和；处理 IP 选项（如源路由）。</li>
+            <li>若目的地址不是本机：若允许转发则 <code class="inline">ip_forward</code>，否则丢弃。</li>
+            <li>若是本机且分片：先重组；完整后按 <code class="inline">ip_p</code> 查 <code class="inline">ip_protox</code>，调用 <code class="inline">inetsw[...].pr_input</code>：UDP→<code class="inline">udp_input</code>，ICMP→<code class="inline">icmp_input</code>，TCP→<code class="inline">tcp_input</code>。</li>
+            <li><b>IP 和传输层之间没有队列</b>：<code class="inline">ipintr</code> 直接调用 <code class="inline">pr_input</code>；处理完再取下一个包。</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h4>ip_forward：转发时改 TTL、重算校验和</h4>
+          <ol class="pretty">
+            <li>TTL 减 1；若为 0，丢弃并发送 ICMP Time Exceeded（类型 11、代码 0）。</li>
+            <li>重新计算 IP 首部校验和。</li>
+            <li>查路由表找下一跳；没有路由则 ICMP Destination Unreachable（网络/主机不可达）。</li>
+            <li>若下一跳 MTU 较小：DF=0 则分片；DF=1 则回 ICMP“需要分片但 DF 置位”。</li>
+            <li>调用 <code class="inline">ip_output</code> 交给接口层；转发不经过 UDP/TCP。</li>
+          </ol>
+        </div>
+      </div>
+      <div class="card">
+        <h4>ip_output：本机发送的出口</h4>
+        <ol class="pretty">
+          <li>选择源地址（未指定时按路由/接口选），查路由。</li>
+          <li>填写首部：版本/IHL、TOS、总长度、ID、标志/偏移、TTL、协议、源/目的、校验和。</li>
+          <li>若包长超过接口 MTU：DF=0 就分片；DF=1 就丢弃并可能回 ICMP。</li>
+          <li>调用接口的 <code class="inline">if_output</code>（以太网就是 <code class="inline">ether_output</code>），完成发送/排队。</li>
+        </ol>
+        <p class="small">发送路径：<code class="inline">udp_output → ip_output → ether_output → if_snd → if_start/lestart → 网卡</code>。IP 层不碰 UDP 数据内容，只改首部。</p>
+      </div>
+
+      <h3><span class="h-num">6.6</span>低频补充：IP 多播到以太网多播</h3>
+      <div class="card">
+        <p>IP 多播地址 224.0.0.0/4 映射到以太网多播 MAC：<code class="inline">01:00:5e</code> + IP 多播地址的低 23 位。例：224.0.0.1 → <code class="inline">01:00:5e:00:00:01</code>；224.0.1.1 → <code class="inline">01:00:5e:00:01:01</code>。</p>
+        <p class="small">因为只取低 23 位，32 个不同的 IP 多播地址会映射到同一个 MAC；主机收到后还要在 IP 层按完整目的地址过滤。这个点标“低频”：先保证知道“IP 多播 ≠ 以太网多播，需要映射”即可。</p>
+      </div>
+
+      <h3><span class="h-num">6.7</span>IP 层速记</h3>
+      <div class="formula">IP 首部 20B：版本/IHL、TOS、总长度、ID、标志/偏移、TTL、协议、校验和、源、目的、选项
+校验和：只算首部；每跳 TTL 变 → 重算
+分片：数据长度除最后一片外是 8 的倍数；偏移 = 字节/8；MF/DF
+分用：Protocol → 1 ICMP / 6 TCP / 17 UDP
+转发：TTL−1 → 校验和 → 路由 → 分片/ICMP → ip_output</div>
+    </section>
+    <section class="section fade" id="udp">
+      <div class="section-head">
+        <div class="sec-num">07</div>
+        <div>
+          <h2>UDP：首部、校验和、PCB、输入/输出</h2>
+          <div class="sec-sub">简答 Q3/Q4/Q6/Q7 都从这里出，计算题也必考。把“伪首部、PCB 四元组、两次/三次遍历”记牢。</div>
+          <div class="sec-meta"><span class="tag must">简答 + 计算</span><span class="tag hot">伪首部/PCB</span><span class="tag under">udp_input 顺序</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>UDP 是“明信片”：不建立连接、不保证送达、不保证顺序，但保留了“一次一张”的边界；首部只有 8 字节，靠<b>端口</b>找到收件人。校验和要把“伪首部”也算进去，是为了防止寄错人/地址被改。</div>
+
+      <h3><span class="h-num">7.1</span>UDP 的特点与首部</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>特点（选择题/简答背景）</h4>
+          <ul class="clean">
+            <li><b>无连接：</b>发送前没有握手；每次发送要给出目的 IP/端口。</li>
+            <li><b>不可靠：</b>可能丢、可能乱序、可能重复；不重传、不拥塞控制。</li>
+            <li><b>数据报：</b>保留消息边界；一次 send 对应一次 recv。</li>
+            <li><b>开销小：</b>首部 8B；支持广播/多播；适合 DNS、实时音视频、简单查询。</li>
+            <li><b>用端口分用：</b>源端口 + 目的端口；0–1023 为知名端口。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>UDP 首部（8B）</h4>
+          <div class="diagram-scroll">
+            <div class="bit-grid" style="min-width:420px">
+              <div class="cell b16">源端口（16b）</div><div class="cell b16">目的端口（16b）</div>
+              <div class="cell b16">UDP 长度（16b）</div><div class="cell b16">UDP 校验和（16b）</div>
+              <div class="cell b32 dim">数据（可选，0 字节也合法）</div>
+            </div>
+          </div>
+          <p class="small">长度字段 = <b>UDP 首部 8B + 数据</b>；不是 IP 总长度。校验和字段：0 表示“未计算校验和”（IPv4 允许；IPv6 强制）。</p>
+        </div>
+      </div>
+
+      <h3><span class="h-num">7.2</span>UDP 校验和：伪首部 + UDP 首部 + 数据</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>伪首部（12B，不实际传输）</h4>
+          <div class="diagram-scroll">
+            <div class="bit-grid" style="min-width:420px">
+              <div class="cell b32">源 IP 地址（32b）</div>
+              <div class="cell b32">目的 IP 地址（32b）</div>
+              <div class="cell b8">0</div><div class="cell b8">协议=17</div><div class="cell b16">UDP 长度</div>
+            </div>
+          </div>
+          <p class="small">伪首部只是“借来算校验和”的 12 字节，不随包发送；它把 IP 首部里的源/目的地址、协议、UDP 长度抄过来，再加一个 0 填充。计算时 UDP 校验和字段先置 0。</p>
+        </div>
+        <div class="card">
+          <h4>范围与“为什么”</h4>
+          <ul class="clean">
+            <li><b>范围：</b>12B 伪首部 + 8B UDP 首部 + 数据；<b>不包括</b>整个 IP 首部，也不包括以太网。</li>
+            <li><b>为什么加伪首部：</b>IP 只校验首部，不保护数据；若 IP 目的地址被改，UDP 可能投错主机。把源/目的 IP 纳入校验，接收方重算时会失败，从而发现“寄错/地址被改”。</li>
+            <li><b>为什么用 0/17/长度：</b>确认协议是 UDP、长度一致；长度字段也能发现截断/拼接错误。</li>
+            <li><b>端到端：</b>IP 首部每跳会因 TTL 变化而重算，不能把整个 IP 首部纳入端到端校验；所以只抄稳定字段到伪首部。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>特殊规则：0 与 0xFFFF</h4>
+        <ul class="clean">
+          <li>发送方计算校验和时，如果结果是 <b>0</b>，要写成 <b>0xFFFF</b>（全 1）发送；因为 0 被保留表示“没有校验和”。</li>
+          <li>接收方看到校验和字段为 0：IPv4 下表示发送方没算校验和，跳过校验；IPv6 下不允许。</li>
+          <li>接收方校验通过的条件：把伪首部、UDP 首部、数据（含校验和字段）按反码和相加，结果为 <b>0xFFFF</b>；若不等则丢弃并计数。</li>
+        </ul>
+      </div>
+
+      <h4>例题 7-1：算一个 UDP 校验和</h4>
+      <div class="card">
+        <p>设源 IP=192.168.1.1，目的 IP=192.168.1.2，源端口=1234，目的端口=5678，数据=“TEST”（4B），UDP 长度=8+4=12。校验和字段先置 0。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>区域</th><th>16 位字</th></tr></thead>
+            <tbody>
+              <tr><td>伪首部</td><td>C0A8、0101、C0A8、0102、<b>0011</b>（0+协议17）、<b>000C</b>（UDP 长度）</td></tr>
+              <tr><td>UDP 首部</td><td>04D2（1234）、162E（5678）、000C（长度）、0000（校验和置 0）</td></tr>
+              <tr><td>数据</td><td>5445、5354（“TEST”的 ASCII）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="formula">求和 = 0x24615
+回卷 = 0x4615 + 0x2 = 0x4617
+取反 = ~0x4617 = 0xB9E8
+所以 UDP 校验和 = B9E8</div>
+        <p><b>验证：</b>把 B9E8 放回校验和字段，与其余字相加：<code class="inline">0x24615 + 0xB9E8 = 0x2FFFD</code>；回卷 <code class="inline">0xFFFD + 2 = 0xFFFF</code>，通过。</p>
+        <p class="small">注意：伪首部里 0 和协议 17 拼成一个 16 位字 <code class="inline">0x0011</code>；不要写成两个 16 位字（多一个 0 虽然不改变结果，但格式要清楚）。</p>
+      </div>
+
+      <h3><span class="h-num">7.3</span>udp_output：校验和前后分别填了什么？</h3>
+      <div class="card">
+        <p><code class="inline">udp_output</code> 在 mbuf 第一个存储区构造一个 <b>28B</b> 的 <code class="inline">udpiphdr</code>（20B IP 覆盖区 + 8B UDP 首部）。这个 20B 并不是真正的 IP 首部，而是为了算校验和临时用的“伪首部覆盖区”。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>阶段</th><th>填什么</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td><b>计算 UDP 校验和之前</b></td><td>
+                <code class="inline">ui_next = ui_prev = 0</code>（前 8B 清零）；<br>
+                <code class="inline">ui_x1 = 0</code>（TTL 占位）；<br>
+                <code class="inline">ui_pr = 17</code>（协议）；<br>
+                <code class="inline">ui_len = htons(8 + 数据长度)</code>（UDP 长度）；<br>
+                <code class="inline">ui_src = 源 IP</code>，<code class="inline">ui_dst = 目的 IP</code>；<br>
+                UDP 首部：源端口、目的端口、UDP 长度、校验和先置 0。
+              </td><td>组成伪首部：src、dst、0、protocol、UDP length；前 8B 为 0，不影响反码和。然后对“20B 覆盖区 + 8B UDP + 数据”求校验和。</td></tr>
+              <tr><td><b>计算之后</b></td><td>
+                把真正的 IP 首部字段写回：<br>
+                <code class="inline">ip_len</code>（IP 总长度 = 20 + 8 + 数据）；<br>
+                <code class="inline">ip_ttl</code>（来自 PCB，默认 TTL）；<br>
+                <code class="inline">ip_tos</code>（来自 PCB）。
+              </td><td>伪首部里的 16 位“长度”是 UDP 长度；写回时换成 IP 总长度。TTL/TOS 对校验和没贡献，放在后面填。其余字段（版本/IHL、ID、标志/偏移、IP 首部校验和）由 <code class="inline">ip_output</code> 补齐。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout"><span class="label">答题提醒</span>课件/笔记有时把“计算后填的字段”概括为“UDP 长度、TTL、TOS”；按 Net/3 代码，计算后写回的是 <b>ip_len（IP 总长度）、TTL、TOS</b>，而 UDP 长度 <code class="inline">ui_ulen</code> 在计算前已经填好。考试时建议写：“计算前填伪首部（src/dst、0、协议=17、UDP 长度），计算后填 IP 总长度、TTL、TOS；其余由 ip_output 填。”这样既准确又覆盖两种表述。</div>
+      </div>
+
+      <div class="card">
+        <h4>udp_output 的完整步骤</h4>
+        <ol class="pretty">
+          <li>丢弃可选控制信息；若 socket 未连接且给了目的地址，临时连接。</li>
+          <li><code class="inline">M_PREPEND</code> 预留 28B（20B IP 覆盖区 + 8B UDP 首部）。</li>
+          <li>按上表填伪首部和 UDP 首部；<code class="inline">ui_sum = 0</code>；若开启校验和，计算并填入；结果为 0 时写 0xFFFF。</li>
+          <li>写回 IP 总长度、TTL、TOS；调用 <code class="inline">ip_output</code>。</li>
+          <li>若之前是临时连接，断开并恢复本地地址。</li>
+        </ol>
+        <p class="small">五次写系统调用 <code class="inline">send/sendto/sendmsg/write/writev</code> 最终都会走到 <code class="inline">sosend → udp_output</code>；所以“发送时内核遍历用户数据几次”要算上 sendto 的拷贝、UDP 校验和读取、驱动拷贝，见 <a href="#short">§09 Q6</a>。</p>
+      </div>
+
+      <h3><span class="h-num">7.4</span>udp_input：PCB 与四个判断条件</h3>
+      <div class="callout danger"><span class="label">先分清 PCB</span>这里的 <b>PCB = Protocol Control Block（协议控制块）</b>，不是操作系统里的“进程控制块”。UDP 的 PCB 存在 <code class="inline">udb</code> 表中，记录：本地 IP/端口、外部 IP/端口、socket 指针、选项等。它的核心作用是：<b>把收到的数据报匹配到唯一/一组 socket，决定交给哪个应用程序</b>。</div>
+
+      <div class="card">
+        <h4>udp_input 做什么</h4>
+        <ol class="pretty">
+          <li><b>取首部/长度检查：</b>取出 IP 首部和 UDP 首部；目的端口不能为 0；比较 IP 总长度与 UDP 长度：若 UDP 长度 &gt; IP 长度或 &lt; 8，丢弃；若 IP 长度更大，按 UDP 长度截断尾部（可能是以太网 padding）。</li>
+          <li><b>保存 IP 首部副本：</b>后面发 ICMP 端口不可达时要引用原始 IP 首部；因为校验和过程会改写覆盖区，先存 <code class="inline">save_ip</code>。</li>
+          <li><b>校验和：</b>若 UDP 校验和字段非 0，按伪首部 + UDP + 数据验证；失败则丢弃并 <code class="inline">udps_badsum++</code>。</li>
+          <li><b>广播/多播：</b>遍历所有 PCB，把数据报提交给所有匹配的 socket（可复制 mbuf）；若没有匹配，丢弃，<b>不发 ICMP 端口不可达</b>。</li>
+          <li><b>单播：</b>先查“向后一个”高速缓存 <code class="inline">udp_last_inpcb</code>；不命中再 <code class="inline">in_pcblookup</code> 查全部 PCB；命中则更新缓存。</li>
+          <li><b>没有 PCB：</b>单播情况下，恢复 IP 首部副本，发送 <b>ICMP Destination Unreachable / Port Unreachable（类型 3、代码 3）</b>；广播/多播不发。</li>
+          <li><b>交付：</b>构造源 sockaddr（源 IP/端口），把 mbuf 放到 socket 接收队列，<code class="inline">sorwakeup</code> 唤醒等待的进程；用户 <code class="inline">recvfrom</code> 取走。</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h4>高速缓存的四个比较（顺序是重点）</h4>
+        <pre class="formula">inp = udp_last_inpcb;
+if (inp-&gt;inp_lport != uh-&gt;uh_dport ||      /* 1. 本地端口 vs 目的端口 */
+    inp-&gt;inp_fport != uh-&gt;uh_sport ||      /* 2. 外部端口 vs 源端口 */
+    inp-&gt;inp_faddr.s_addr != ip-&gt;ip_src.s_addr ||  /* 3. 外部 IP vs 源 IP */
+    inp-&gt;inp_laddr.s_addr != ip-&gt;ip_dst.s_addr) {  /* 4. 本地 IP vs 目的 IP */
+    inp = in_pcblookup(&amp;udb, ip-&gt;ip_src, uh-&gt;uh_sport,
+                       ip-&gt;ip_dst, uh-&gt;uh_dport, INPLOOKUP_WILDCARD);
+    if (inp) udp_last_inpcb = inp;
+    udpstat.udpps_pcbcachemiss++;
+}</pre>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>顺序</th><th>代码比较</th><th>实际含义</th><th>为什么排这里</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><code class="inline">inp_lport</code> vs <code class="inline">uh_dport</code></td><td>本地端口 vs 目的端口</td><td>服务器监听很多端口；目的端口不同的概率最大，最先短路。</td></tr>
+              <tr><td>2</td><td><code class="inline">inp_fport</code> vs <code class="inline">uh_sport</code></td><td>外部端口 vs 源端口</td><td>目的端口相同后，客户端源端口可能不同。</td></tr>
+              <tr><td>3</td><td><code class="inline">inp_faddr</code> vs <code class="inline">ip_src</code></td><td>外部 IP vs 源 IP</td><td>端口都相同后，才比较来源主机。</td></tr>
+              <tr><td>4</td><td><code class="inline">inp_laddr</code> vs <code class="inline">ip_dst</code></td><td>本地 IP vs 目的 IP</td><td>本地 IP 通常固定（尤其单接口主机），最不可能不匹配，放最后。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small"><b>“向后一个”缓存：</b>假设“下一次收到的数据报很可能还是发往上次那个端口”，所以先拿上次的 PCB 比；命中就省掉全表查找；不命中再查 <code class="inline">in_pcblookup</code> 并更新缓存。四条件的顺序是“<b>最可能不匹配的放最前面</b>”，利用 C 的 <code class="inline">||</code> 短路，尽快失败。完整答案见 <a href="#short">§09 Q4</a>。</p>
+      </div>
+
+      <div class="callout"><span class="label">为什么发 ICMP 前要恢复 IP 首部？</span>UDP 校验和时，代码把 IP 首部的前 8B 清零，改写了 <code class="inline">x1/pr/len</code> 等覆盖字段；而 ICMP 差错报文要引用“原始 IP 首部 + 8B 数据”。若不恢复，ICMP 引用的首部就是被伪首部覆盖过的，源/目的等字段不对。所以 <code class="inline">udp_input</code> 一开始保存 <code class="inline">save_ip</code>，发错前恢复。</div>
+
+      <h3><span class="h-num">7.5</span>UDP 速记 + 易错</h3>
+      <div class="checklist">
+        <li>UDP 首部 8B：源端口、目的端口、长度、校验和。</li>
+        <li>伪首部 12B：源 IP、目的 IP、0、协议 17、UDP 长度；不传输。</li>
+        <li>校验和范围：伪首部 + UDP 首部 + 数据；不含整个 IP 首部。</li>
+        <li>校验和 0：IPv4 表示未计算；若算得 0，发送 0xFFFF。</li>
+        <li>udp_input 四条件顺序：目的端口 → 源端口 → 源 IP → 目的 IP。</li>
+        <li>udp_input 无 PCB：单播回 ICMP 端口不可达；广播/多播不回。</li>
+        <li>udp_output：先伪首部/校验和，后 IP 总长度/TTL/TOS；ip_output 补其余。</li>
+        <li>PCB 是协议控制块，不是进程控制块。</li>
+        <li>UDP 长度 = 8 + 数据；IP 总长度 = 20 + UDP 长度（无选项时）。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="icmp">
+      <div class="section-head">
+        <div class="sec-num">08</div>
+        <div>
+          <h2>ICMP：网络的“故障通知 + 探测工具”</h2>
+          <div class="sec-sub">选择题高频：ping / traceroute / tracert / telnet 谁依赖 ICMP；ICMP 属于哪一层、校验和范围、常见类型。</div>
+          <div class="sec-meta"><span class="tag must">选择 1–2 题</span><span class="tag hot">工具对应协议</span><span class="tag under">类型/代码</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>ICMP 是 IP 的“快递客服”：网络层发现送不到、TTL 过期、需要分片等情况，就用 ICMP 通知源主机；ping/traceroute 则是主动发 ICMP 去试探网络。ICMP 报文封装在 IP 里，Protocol=1，但它<b>不是传输层协议</b>，没有端口。</div>
+
+      <h3><span class="h-num">8.1</span>ICMP 是什么？放在哪一层？</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>定位</h4>
+          <ul class="clean">
+            <li><b>网络层协议</b>，但报文作为 IP 的数据部分传输；IP 首部 Protocol 字段 = <b>1</b>。</li>
+            <li>用途：<b>差错报告</b>（目的不可达、TTL 超时、参数问题、重定向）和<b>查询/诊断</b>（回声请求/应答、时间戳）。</li>
+            <li>没有端口号；不提供可靠传输；ICMP 差错报文本身不保证送达。</li>
+            <li>ICMP 首部：类型（1B）、代码（1B）、校验和（2B），后面 4B 因类型而异（如 ID/序号/指针/网关地址），再后面是数据。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>校验和范围</h4>
+          <ul class="clean">
+            <li><b>只校验 ICMP 报文本身</b>（ICMP 首部 + ICMP 数据），<b>不包括 IP 首部</b>。</li>
+            <li>IP 首部有自己的校验和，二者分开。</li>
+            <li>ICMP 校验和算法与 IP/UDP 一样：16 位反码和、取反。</li>
+            <li>选择题陷阱：“ICMP 校验和覆盖 IP 首部吗？”——不覆盖。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">8.2</span>常见类型 / 代码（先记这 5 组）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类型</th><th>名称</th><th>关键代码/用途</th></tr></thead>
+          <tbody>
+            <tr><td><b>0 / 8</b></td><td>Echo Reply / Echo Request</td><td>ping 使用；请求 8，应答 0；带 ID 和序号，可测 RTT 和丢包。</td></tr>
+            <tr><td><b>3</b></td><td>Destination Unreachable</td><td>代码 0 网络不可达、1 主机不可达、3 <b>端口不可达</b>（UDP 无 PCB 时）、4 <b>需要分片但 DF 置位</b>。</td></tr>
+            <tr><td><b>5</b></td><td>Redirect（重定向）</td><td>路由器告诉主机“有更合适的下一跳”；主机据此改路由缓存。</td></tr>
+            <tr><td><b>11</b></td><td>Time Exceeded</td><td>代码 0：TTL 减到 0（traceroute 利用）；代码 1：分片重组超时。</td></tr>
+            <tr><td><b>12</b></td><td>Parameter Problem</td><td>IP 首部参数错误；代码 0 指针指出问题字节。</td></tr>
+            <tr><td><b>13 / 14</b></td><td>Timestamp Request / Reply</td><td>时间戳查询（低频）。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3><span class="h-num">8.3</span>四个工具：谁用 ICMP？</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>工具</th><th>主要协议/机制</th><th>作用</th><th>依赖 ICMP？</th></tr></thead>
+          <tbody>
+            <tr><td><b>ping</b></td><td>ICMP Echo Request（8）→ Echo Reply（0）</td><td>测试可达性、RTT、丢包</td><td>是</td></tr>
+            <tr><td><b>traceroute</b>（Linux/Unix 默认）</td><td>UDP 高端口 + TTL 递增；中间路由器回 ICMP Time Exceeded（11）；目的端口不可达（3/3）</td><td>探测路径上的路由器</td><td>是（用 ICMP 超时报错）</td></tr>
+            <tr><td><b>tracert</b>（Windows）</td><td>ICMP Echo Request + TTL 递增；中间路由器回 Time Exceeded；目的回 Echo Reply</td><td>探测路径</td><td>是</td></tr>
+            <tr><td><b>telnet</b></td><td>TCP（应用层远程登录协议）</td><td>远程登录/测试端口</td><td><b>否</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout navy"><span class="label">往年选择题</span>“下列网络诊断工具中，哪一个不主要依赖 ICMP 协议工作？”选项 ping / traceroute / telnet / tracert → <b>telnet</b>。telnet 是 TCP 应用层协议，不是 ICMP 诊断工具。</div>
+
+      <h4>traceroute 的原理（理解即可）</h4>
+      <div class="card">
+        <p>发送一连串探测包，第一个 TTL=1，第二个 TTL=2……每个路由器把 TTL 减 1；减到 0 时丢弃并回 <b>ICMP Time Exceeded</b>，源主机由此知道这一跳是谁。直到目的主机回复（Linux 用 UDP 端口不可达，Windows 用 Echo Reply），路径就测完了。</p>
+        <p class="small">记忆：<b>ping 看“通不通”，traceroute/tracert 看“经过谁”，telnet 看“端口/远程登录”</b>。traceroute 与 tracert 的区别：前者 Linux 默认 UDP，后者 Windows 用 ICMP Echo。</p>
+      </div>
+
+      <h3><span class="h-num">8.4</span>ICMP 差错报文：里装了什么？什么时候不发？</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>差错报文的内容</h4>
+          <ul class="clean">
+            <li>ICMP 首部（类型、代码、校验和）。</li>
+            <li><b>原始 IP 首部 + 原始数据报的前 8 字节</b>（至少包含传输层首部的端口信息）。</li>
+            <li>这样源主机能知道“是哪个协议、哪个端口/哪个连接”的包出错。</li>
+            <li>这就是 <code class="inline">udp_input</code> 在发端口不可达前要恢复 <code class="inline">save_ip</code> 的原因。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>不发送 ICMP 差错的情况（低频）</h4>
+          <ul class="clean">
+            <li>对另一个 ICMP 差错报文不再发 ICMP 差错（避免风暴/循环）。</li>
+            <li>广播/多播目的地址的包（避免放大）。</li>
+            <li>非第一片分片（没有传输层首部，无法定位端口）。</li>
+            <li>源地址是 0.0.0.0、环回、广播等特殊地址。</li>
+            <li>迟到/过期的报文可能被抑制（防风暴）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">8.5</span>ICMP 在 Net/3 里的位置</h3>
+      <div class="card">
+        <div class="formula light">ipintr（Protocol=1）→ icmp_input
+icmp_input → 处理 Echo/差错；必要时 icmp_error / icmp_reflect
+ip_forward TTL 过期 → icmp_error(Time Exceeded)
+ip_output 无路由 → icmp_error(Destination Unreachable)
+udp_input 无 PCB → icmp_error(Port Unreachable)
+icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
+        <p class="small">在流程图里，<code class="inline">icmp_input</code> 是 <code class="inline">ipintr</code> 的一个分用分支；它不是主路径，但画上能体现你理解“IP 协议字段 1 → ICMP”。</p>
+      </div>
+
+      <h3><span class="h-num">8.6</span>ICMP 选择题速查</h3>
+      <ul class="clean">
+        <li>ICMP 封装在 <b>IP</b> 中，Protocol = 1；不是传输层，没有端口。</li>
+        <li>ping 用 Echo Request（8）/ Echo Reply（0）。</li>
+        <li>traceroute / tracert 用 TTL 递增 + ICMP Time Exceeded（11）。</li>
+        <li>telnet 是 TCP 应用，不依赖 ICMP。</li>
+        <li>ICMP 校验和只覆盖 ICMP 报文，不覆盖 IP 首部。</li>
+        <li>ICMP 差错报文包含原始 IP 首部 + 前 8 字节。</li>
+        <li>目的端口不可达（3/3）常由 UDP 无 PCB 触发。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="short">
+      <div class="section-head">
+        <div class="sec-num">09</div>
+        <div>
+          <h2>简答模板：7 道题覆盖 4×5</h2>
+          <div class="sec-sub">往年简答基本从这 7 个原型里挑。每题先给“30 秒版”，再给“5 分完整版”；考场上按序号写关键词。</div>
+          <div class="sec-meta"><span class="tag must">4×5 分</span><span class="tag hot">建议全背</span><span class="tag under">先默写再点开</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>5 分题怎么写：</b>①第一句先给结论/定义；②用 1、2、3 分点；③每个点带一个函数名或字段名；④最后补一句“这样做的目的/后果”。不要写长篇故事，阅卷老师找的是<b>关键词 + 因果</b>。下面每题都标了得分点；<b>点击问题标题展开答案</b>，先自己默写一遍再看。</div>
+
+      <details class="qa" id="qa1">
+        <summary>Q1　leintr 在“收到新帧”和“发送完成/出错”时分别做什么？它如何与 leread、lestart 协同保证收发连续？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>leintr 是 LANCE 以太网的中断服务程序。收到帧时它调用 leread，把帧从网卡缓冲区搬进 mbuf 并交 ether_input；发送完成或出错时它更新统计、复位硬件，再调用 lestart 发送队列中的下一帧。leread 腾空接收缓冲区，lestart 取走发送队列；发送完成中断再触发 lestart，形成中断驱动的连续收发，不需要轮询。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>定位：</b>leintr 是网卡硬件中断的处理程序，运行在内核态；中断来源可能是“收到了一个帧”“一帧发送完成”或“发送出错”。</li>
+            <li><b>收到新帧：</b>调用 <code class="inline">leread</code>。leread 根据网卡给出的缓冲区、长度，构造/解析 <code class="inline">ether_header</code>，减去 14B 首部和 4B CRC，检查短帧、判断广播/多播/本机 MAC，再用 <code class="inline">m_devget</code> 把数据复制成 mbuf 链，最后调用 <code class="inline">ether_input</code>。这样网卡的接收缓冲区被腾空，可以继续接收下一帧。</li>
+            <li><b>发送完成/出错：</b>更新接口发送统计（如成功/出错计数），复位/确认硬件（清中断、释放发送缓冲），然后调用 <code class="inline">lestart</code>。lestart 从 <code class="inline">if_snd</code> 发送队列取下一帧交给网卡；队列空就停止，设备忙则置 <code class="inline">IFF_OACTIVE</code> 防止重复启动。</li>
+            <li><b>连续发送：</b>一帧发完后硬件产生“发送完成中断”→ leintr → 清状态、调 lestart → 发下一帧；队列不空就形成“发送—完成中断—再发送”的循环。若队列空，等下一次 ether_output 把包放进来再启动。</li>
+            <li><b>连续接收：</b>每收到一帧，leintr 调 leread 把帧取走；ether_input 再把包排入 IP/ARP 队列，由软件中断 <code class="inline">ipintr</code>/<code class="inline">arpintr</code> 稍后处理，从而缩短硬件中断占用时间。</li>
+            <li><b>协同总结：</b>leintr 是“硬件事件 → 软件处理”的桥梁；leread 负责“取走接收帧”，lestart 负责“取下一帧发送”，二者一个清空 RX、一个填充 TX；中断驱动保证连续、及时，避免 CPU 忙等。</li>
+          </ol>
+          <div class="points"><span>硬件中断</span><span>收到帧→leread</span><span>发完/出错→lestart</span><span>更新统计/复位</span><span>mbuf/ether_input</span><span>if_snd 下一帧</span><span>中断驱动连续</span></div>
+          <p class="small"><b>易错：</b>leintr 不是只处理收帧；发送完成中断也走它。leread 不是“直接把帧交给 IP”，中间还有 ether_input 和软件中断队列。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa2">
+        <summary>Q2　mbuf 中 m_len 和 m_pkthdr.len 有什么区别？m_pkthdr.len 为什么必要？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>一个完整的包可能由多个 mbuf 通过 m_next 串成链；每个 mbuf 的 m_len 只表示“本 mbuf 里有多少数据”，而链首 mbuf 的 m_pkthdr.len 表示“整个包的总长度”。若没有它，每次要总长度都得遍历整条链累加；有了它，O(1) 读取，是典型的用空间换时间。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>mbuf 链：</b>当包较长或需要拼接首部时，数据会分散在多个 mbuf 中，靠 <code class="inline">m_next</code> 串成链；<code class="inline">m_len</code> 是当前 mbuf 的数据长度。</li>
+            <li><b>m_pkthdr：</b>只有带 <code class="inline">M_PKTHDR</code> 标志的链首 mbuf 才有 <code class="inline">m_pkthdr</code>；它记录整个包的总长度 <code class="inline">m_pkthdr.len</code>、接收接口 <code class="inline">rcvif</code> 等信息。后续 mbuf 的 <code class="inline">m_pkthdr</code> 无效。</li>
+            <li><b>必要性：</b>IP 层填“IP 总长度”、UDP 层填“UDP 长度/算校验和”、接口层更新字节统计、拷贝/截断/预留给首部等，都需要整个包的长度。如果没有 <code class="inline">m_pkthdr.len</code>，就必须从链首沿 <code class="inline">m_next</code> 遍历每个 mbuf，把所有 <code class="inline">m_len</code> 相加，长包/长链时开销大。</li>
+            <li><b>优化本质：</b>在链首多存一个总长度字段，用少量空间换 O(1) 的读取；避免频繁遍历，适合快速路径。这就是“用空间换时间”的设计。</li>
+          </ol>
+          <div class="points"><span>m_next 链</span><span>m_len 局部</span><span>链首 m_pkthdr.len 总和</span><span>O(n)→O(1)</span><span>空间换时间</span><span>IP/UDP/统计使用</span></div>
+          <p class="small"><b>易错：</b>m_pkthdr.len 不是“第一个 mbuf 的数据长度”（那是 m_len），而是“整条包链的总长度”；只有链首的 pkthdr 有效。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa3">
+        <summary>Q3　UDP 校验和的范围包括什么？伪首部包含哪些信息？为什么要把 IP 层信息拿来校验？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>范围是 12B 伪首部 + 8B UDP 首部 + UDP 数据，不含整个 IP 首部。伪首部包含源 IP、目的 IP、1B 0、1B 协议号 17、2B UDP 长度。加伪首部是为了让 UDP 校验能发现“IP 目的地址被改/投错主机”等错误；IP 校验和只保护 IP 首部，不保护数据，也不覆盖端到端地址不变性。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>伪首部（12B，不实际传输）：</b>32b 源 IP + 32b 目的 IP + 8b 全 0 + 8b 协议号（UDP=17）+ 16b UDP 长度。</li>
+            <li><b>校验范围：</b>伪首部 12B + UDP 首部 8B（源端口、目的端口、长度、校验和）+ UDP 数据。计算时校验和字段先置 0；数据长度为奇数时末尾补 0 字节再按 16 位相加。</li>
+            <li><b>不包含：</b>整个 IP 首部（TTL、ID、标志、片偏移、IP 校验和等）不参与；以太网首部也不参与。伪首部只是“抄”了 IP 首部中稳定的地址/协议/长度字段。</li>
+            <li><b>为什么加伪首部：</b>IP 层只校验 IP 首部，数据部分若有位错，IP 发现不了；而且若 IP 目的地址在传输中被篡改/误投，单靠 UDP 自身首部和数据也发现不了。接收方用伪首部重算时，地址/协议/长度不一致就会校验失败，从而丢弃错误投递的数据报，提供额外的端到端保护。</li>
+            <li><b>为什么只抄这些字段：</b>IP 首部每跳都会因 TTL 减 1 而改变并重算校验和，不能把整个 IP 首部纳入 UDP 端到端校验；源/目的地址、协议、UDP 长度在端到端保持不变，适合做伪首部。</li>
+            <li><b>0/0xFFFF：</b>IPv4 中 UDP 校验和字段为 0 表示“未计算”；若计算结果为 0，发送 0xFFFF；接收方看到 0 跳过校验（IPv6 强制）。</li>
+          </ol>
+          <div class="points"><span>12B 伪首部</span><span>源/目的 IP</span><span>0 + 协议17</span><span>UDP 长度</span><span>+8B UDP 首部+数据</span><span>不含整个 IP 首部</span><span>防误投/地址被改</span><span>0→FFFF</span></div>
+          <p class="small"><b>易错：</b>伪首部的“长度”是 <b>UDP 长度（8+数据）</b>，不是 IP 总长度；伪首部不随包发送；UDP 校验和不覆盖 IP 首部，但“借用”了 IP 首部的地址/协议/长度。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa4">
+        <summary>Q4　udp_input 中 PCB 的作用是什么？高速缓存四个 if 条件的顺序为什么这样设计？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>PCB 是协议控制块，记录 socket 的本地/外部 IP 和端口等信息，是 UDP 把数据报交付给哪个应用程序的依据。udp_input 先用 udp_last_inpcb 做“向后一个”快速匹配，顺序是：目的端口（本地端口）→ 源端口（外部端口）→ 源 IP（外部地址）→ 目的 IP（本地地址）；把最可能不匹配的放最前面，利用 || 短路尽快失败。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>PCB 的作用：</b>UDP 的 PCB 存在 <code class="inline">udb</code> 表中，核心字段是本地 IP/端口、外部 IP/端口、socket 指针、选项等。收到 UDP 数据报后，udp_input 用“源 IP、源端口、目的 IP、目的端口”在 PCB 表中查找匹配项，从而确定把数据交给哪个 socket/进程；找不到就说明没有应用监听该端口。</li>
+            <li><b>“向后一个”缓存：</b><code class="inline">udp_last_inpcb</code> 指向最近一次收到数据报的 PCB。它基于“下一次数据报很可能还是发往上次那个端口”的假设；服务器场景命中率高，可省掉全表查找。</li>
+            <li><b>四个比较的代码：</b><code class="inline">inp_lport != uh_dport</code>（本地端口 vs 目的端口）→ <code class="inline">inp_fport != uh_sport</code>（外部端口 vs 源端口）→ <code class="inline">inp_faddr != ip_src</code>（外部 IP vs 源 IP）→ <code class="inline">inp_laddr != ip_dst</code>（本地 IP vs 目的 IP）。任一不匹配就进入 <code class="inline">in_pcblookup</code> 全表查找；找到后更新缓存。</li>
+            <li><b>顺序理由：</b>把“最可能不匹配”的条件放最前面，利用 <code class="inline">||</code> 短路，减少比较次数。服务器可能监听很多目的端口，所以目的端口不同的概率最大，排第一；目的端口相同后，客户端源端口可能不同，排第二；端口都相同后才比较源 IP；本地 IP 通常固定（单接口主机），最不可能不匹配，排最后。</li>
+            <li><b>找不到 PCB：</b>单播情况下发送 ICMP 端口不可达（类型 3、代码 3），发之前恢复保存的 IP 首部；广播/多播没有匹配则直接丢弃，不发 ICMP。</li>
+          </ol>
+          <div class="points"><span>PCB=协议控制块</span><span>四元组匹配</span><span>决定 socket</span><span>udp_last_inpcb</span><span>目的端口→源端口→源IP→目的IP</span><span>短路/概率</span><span>无 PCB→ICMP 3/3</span></div>
+          <p class="small"><b>易错：</b>顺序是“目的端口、源端口、源 IP、目的 IP”，不是“源端口、目的端口……”。字段名对应：<code class="inline">inp_lport</code>=本地/目的端口，<code class="inline">inp_fport</code>=外部/源端口。PCB 不是进程控制块。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa5">
+        <summary>Q5　ether_input 中广播/多播的检测顺序为什么不能换？else 为什么不能删？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>广播地址 ff:ff:ff:ff:ff:ff 的第一个字节最低位也是 1，所以广播本身满足多播条件。必须先判广播，再用 else if 判多播，才能把两者互斥地分类。若先判多播，广播会被标成 M_MCAST，M_BCAST 永远不会置位；若删掉 else，广播会同时得到两个标志，下游无法区分，逻辑就乱了。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>地址性质：</b>以太网广播地址是 <code class="inline">ff:ff:ff:ff:ff:ff</code>，第一字节 <code class="inline">0xFF</code>，最低位为 1；而多播的判定条件正是“目的 MAC 第一字节最低位为 1”。所以广播是“特殊的多播”，同时满足两个条件。</li>
+            <li><b>正确顺序：</b>先 <code class="inline">if (bcmp(etherbroadcastaddr, eh-&gt;ether_dhost, 6) == 0)</code> 置 <code class="inline">M_BCAST</code>；再用 <code class="inline">else if (eh-&gt;ether_dhost[0] &amp; 1)</code> 置 <code class="inline">M_MCAST</code>。这样广播只带 M_BCAST，非广播的多播只带 M_MCAST。</li>
+            <li><b>交换顺序的后果：</b>若先判多播，广播帧先满足多播条件，进入多播分支；由于是 <code class="inline">else if</code>，后面的广播分支永远不执行，广播被误标成 M_MCAST，内核丢失“这是广播”的信息。</li>
+            <li><b>删掉 else 的后果：</b>两个独立的 <code class="inline">if</code> 会让广播帧同时满足两个条件，mbuf 同时带 M_BCAST 和 M_MCAST；下游代码（BPF 过滤、UDP 广播/多播交付、统计、ICMP 差错抑制等）依赖精确标志，会分不清该按广播还是多播处理，甚至重复交付/统计错误。</li>
+            <li><b>为什么 leread 也判断一次：</b>有些内核编译时可能没有包含 BPF 代码，因此广播/多播测试必须在 ether_input 中再做；leread 的判断服务于驱动/BPF 层，ether_input 的判断服务于协议分用和统计，二者目的不同，不是简单重复。</li>
+          </ol>
+          <div class="points"><span>广播=特殊多播</span><span>第一字节最低位=1</span><span>先广播后多播</span><span>else if 互斥</span><span>交换→M_BCAST 丢失</span><span>删 else→双标志</span><span>leread 重复原因</span></div>
+          <p class="small"><b>易错：</b>不是“广播地址不是多播”，而是“广播也满足多播条件”；关键在顺序和互斥。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa6">
+        <summary>Q6　htons 的作用是什么？正常运行时内核对发送的用户数据总共遍历了几次（拷贝或读取）？分别在哪里？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>htons 把 16 位短整型从主机字节序转换成网络字节序（大端），端口号在放进 sockaddr_in 前必须转。正常开启 UDP 校验和时，用户数据被遍历/拷贝 3 次：sendto 把用户数据拷入内核 mbuf；udp_output 为算校验和读取 mbuf 数据；驱动/lestart 把 mbuf 数据复制到网卡发送缓存。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>htons：</b>全称 Host to Network Short，把 16 位端口号从主机字节序转成网络字节序（大端）。例如端口 13 = 0x000D；小端机上不转换会被解释成 0x0D00（3328）。<code class="inline">serv.sin_port = htons(13);</code>。反向用 <code class="inline">ntohs</code>；32 位地址用 <code class="inline">htonl/ntohl</code>。</li>
+            <li><b>为什么端口要转：</b>网络协议规定首部多字节字段按网络字节序传输；不同 CPU 的主机序可能不同；不转换会导致对方读到错误端口/长度。</li>
+            <li><b>第 1 次：sendto / sosend：</b>系统调用把用户缓冲区中的数据<b>复制</b>到内核的 mbuf 链中（用户态 → 内核态）；这是“拷贝”。</li>
+            <li><b>第 2 次：udp_output 算校验和：</b>为了计算 UDP 校验和，内核用 <code class="inline">in_cksum</code> <b>读取</b>伪首部、UDP 首部和全部用户数据；这是“读取”。</li>
+            <li><b>第 3 次：驱动程序 / lestart：</b>发送时驱动把 mbuf 中的帧数据<b>复制</b>到网卡的发送缓冲区（或由 DMA 读取）；这是“拷贝/读取”。</li>
+            <li><b>为什么 IP 层不算一次：</b>IP 只计算首部校验和，不读取用户数据；所以不增加对数据的遍历。若 UDP 校验和被关闭（udpcksum=0），第 2 次可省，变成 2 次。</li>
+          </ol>
+          <div class="points"><span>Host→Network Short</span><span>16 位端口</span><span>大端</span><span>sendto 拷入 mbuf</span><span>udp_output 校验和读取</span><span>驱动拷入网卡</span><span>共 3 次</span><span>IP 只算首部</span></div>
+          <p class="small"><b>易错：</b>“遍历”包括拷贝和读取；正常开启 UDP 校验和才是 3 次；不要漏掉 sendto 的用户→内核拷贝，也不要把 IP 首部校验和算成一次数据遍历。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa7">
+        <summary>Q7　udp_output 除了填 UDP 首部，还会填哪些 IP 首部字段？计算 UDP 校验和前后分别填什么？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>计算前，在 28B 覆盖区里填伪首部：源 IP、目的 IP、协议=17、UDP 长度，前 8B 清零、x1=0，同时填 UDP 源/目的端口、长度、校验和置 0。计算后，写回真正的 IP 总长度、TTL、TOS；其余 IP 字段由 ip_output 填。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>结构：</b>udp_output 在 mbuf 第一个存储区预留 28B：20B 的 IP 覆盖区（<code class="inline">ipovly</code>，用于伪首部）+ 8B 的 UDP 首部。</li>
+            <li><b>计算前（伪首部）：</b><code class="inline">ui_next = ui_prev = 0</code>（前 8B 清零）；<code class="inline">ui_x1 = 0</code>（TTL 占位为 0）；<code class="inline">ui_pr = IPPROTO_UDP = 17</code>（协议）；<code class="inline">ui_len = htons(8 + 数据长度)</code>（UDP 长度）；<code class="inline">ui_src = 源 IP</code>，<code class="inline">ui_dst = 目的 IP</code>；UDP 首部填源端口、目的端口、UDP 长度，<code class="inline">ui_sum = 0</code>。</li>
+            <li><b>为什么清零：</b>前 8B 和 x1 在反码和中都贡献 0，不影响校验和；而 src/dst、0、协议、UDP 长度正好构成 12B 伪首部的有效信息。这样对“20B 覆盖区 + 8B UDP + 数据”求校验和，等价于对伪首部 + UDP 首部 + 数据求校验和。</li>
+            <li><b>计算后（真正的 IP 首部）：</b>写回 <code class="inline">ip_len</code>（IP 总长度 = 20 + 8 + 数据）、<code class="inline">ip_ttl</code>（来自 PCB）、<code class="inline">ip_tos</code>（来自 PCB）。UDP 长度 <code class="inline">ui_ulen</code> 在计算前已经填好；校验和字段 <code class="inline">ui_sum</code> 在计算后写入 UDP 首部。</li>
+            <li><b>其余字段：</b>版本/IHL、标识、标志/片偏移、IP 首部校验和等由 <code class="inline">ip_output</code> 补齐；ip_output 会根据当前 TTL/长度/路由构造真正的 IP 首部。发送前这些字段不能提前写死，因为 TTL 会变、总长度取决于数据、IP 校验和要最后算。</li>
+            <li><b>为什么这样安排：</b>算 UDP 校验和需要的是“稳定”的源/目的 IP、协议、UDP 长度和伪首部，不需要 TTL/TOS/IP 总长度；而 IP 总长度、TTL、TOS 是真正上线用的字段，放在校验和之后写回，既避免破坏伪首部，也让 ip_output 完成其余首部。</li>
+          </ol>
+          <div class="points"><span>28B=20B 覆盖区+8B UDP</span><span>计算前：清零、协议17、UDP长度、src/dst</span><span>计算后：IP总长度/TTL/TOS</span><span>其余 ip_output</span><span>UDP长度≠IP总长度</span></div>
+          <p class="small"><b>易错：</b>伪首部里的“长度”是 UDP 长度；计算后写回的 <code class="inline">ip_len</code> 是 IP 总长度（20+UDP 长度）。不要把“UDP 长度、TTL、TOS”与“IP 总长度、TTL、TOS”混着写；按代码后者的表述最稳。</p>
+        </div>
+      </details>
+
+      <div class="callout warn"><span class="label">考场分配</span>4 道简答只有 20 分，不要在某一道上写 500 字。建议每题 4–6 行，先写“30 秒版”的结论，再补 3 个要点；最后用一行“所以……”收束。留时间给编程、计算、流程图。</div>
+    </section>
+    <section class="section fade" id="flow">
+      <div class="section-head">
+        <div class="sec-num">10</div>
+        <div>
+          <h2>20 分流程图：Ethernet–IP–UDP 处理流程</h2>
+          <div class="sec-sub">课件 CH23 第 3 页原图。先画两条主链（左收右发），再补 ARP、ICMP、转发、初始化、中断；最后补软件中断。</div>
+          <div class="sec-meta"><span class="tag must">20 分大题</span><span class="tag hot">先默写再对照</span><span class="tag under">函数名不能空</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>“<b>收</b>：中断→leread→ether_input→IP 队列→ipintr→udp_input→socket；<b>发</b>：sendto→udp_output→ip_output→ether_output→发送队列→lestart→网卡；<b>发完中断</b>再叫 lestart 发下一帧。”把这句话扩成图，20 分就稳了。</div>
+
+      <figure>
+        <div class="svg-wrap" style="overflow-x:auto">
+          <svg viewBox="0 0 1200 860" width="100%" style="min-width:980px;display:block;background:#fffdf8;border-radius:14px" role="img" aria-label="Ethernet IP UDP 处理流程图">
+            <defs>
+              <marker id="arrT" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#0f766e"/></marker>
+              <marker id="arrA" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#b45309"/></marker>
+              <marker id="arrN" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#334155"/></marker>
+              <marker id="arrD" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#b45309"/></marker>
+              <style>
+                .bx{fill:#fffdf8;stroke-width:1.7}
+                .rx{stroke:#0f766e}
+                .tx{stroke:#b45309}
+                .side{stroke:#475569}
+                .hw{fill:#102b42}
+                .ttl{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;font-weight:700;fill:#18232f;text-anchor:middle}
+                .sub{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:10.5px;fill:#5d6876;text-anchor:middle}
+                .lab{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:10.5px;fill:#5d6876;text-anchor:middle}
+                .hwtext{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:13px;font-weight:700;fill:#fffdf8;text-anchor:middle}
+                .hwsub{font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-size:10.5px;fill:#d7e2e8;text-anchor:middle}
+                .lineT{stroke:#0f766e;stroke-width:2;fill:none;marker-end:url(#arrT)}
+                .lineA{stroke:#b45309;stroke-width:2;fill:none;marker-end:url(#arrA)}
+                .lineN{stroke:#334155;stroke-width:1.7;fill:none;marker-end:url(#arrN)}
+                .lineD{stroke:#b45309;stroke-width:1.7;fill:none;stroke-dasharray:5 4;marker-end:url(#arrD)}
+              </style>
+            </defs>
+
+            <rect x="0" y="0" width="1200" height="860" rx="18" fill="#fffdf8"/>
+            <text x="600" y="24" class="lab" style="font-size:12px;fill:#102b42;font-weight:700">系统初始化：main → domaininit → udp_init（协议栈初始化；在主流程之外，可选画）</text>
+            <text x="150" y="44" class="lab" style="fill:#0f766e;font-weight:700">用户空间</text>
+            <text x="1050" y="44" class="lab" style="fill:#b45309;font-weight:700">用户空间</text>
+
+            <!-- 左侧：接收链 由下向上 -->
+            <rect class="bx rx" x="40" y="58" width="220" height="46" rx="10"/>
+            <text x="150" y="78" class="ttl">recvfrom（系统调用）</text><text x="150" y="95" class="sub">用户取走数据</text>
+            <rect class="bx rx" x="40" y="146" width="220" height="46" rx="10"/>
+            <text x="150" y="166" class="ttl">socket 接收队列</text><text x="150" y="183" class="sub">应用可见的数据</text>
+            <rect class="bx rx" x="40" y="234" width="220" height="46" rx="10"/>
+            <text x="150" y="254" class="ttl">udp_input</text><text x="150" y="271" class="sub">校验和 / PCB / 交付</text>
+            <rect class="bx rx" x="40" y="322" width="220" height="46" rx="10"/>
+            <text x="150" y="342" class="ttl">ipintr（软件中断）</text><text x="150" y="359" class="sub">校验 / 转发 / 分用</text>
+            <rect class="bx rx" x="40" y="410" width="220" height="46" rx="10"/>
+            <text x="150" y="430" class="ttl">ipintrq</text><text x="150" y="447" class="sub">IP 输入队列</text>
+            <rect class="bx rx" x="40" y="498" width="220" height="46" rx="10"/>
+            <text x="150" y="518" class="ttl">ether_input</text><text x="150" y="535" class="sub">按 Type 分用</text>
+            <rect class="bx rx" x="40" y="586" width="220" height="46" rx="10"/>
+            <text x="150" y="606" class="ttl">leread</text><text x="150" y="623" class="sub">去 14B+4B / 判广播</text>
+            <rect class="bx rx" x="40" y="674" width="220" height="46" rx="10"/>
+            <text x="150" y="694" class="ttl">leintr（硬件中断）</text><text x="150" y="711" class="sub">收帧→leread；发完→lestart</text>
+            <rect class="bx hw" x="40" y="762" width="220" height="46" rx="10"/>
+            <text x="150" y="782" class="hwtext">网卡接收（LANCE RX）</text><text x="150" y="799" class="hwsub">硬件中断</text>
+
+            <!-- 右侧：发送链 由上向下 -->
+            <rect class="bx tx" x="940" y="58" width="220" height="46" rx="10"/>
+            <text x="1050" y="78" class="ttl">sendto（系统调用）</text><text x="1050" y="95" class="sub">用户态 → 内核态</text>
+            <rect class="bx tx" x="940" y="146" width="220" height="46" rx="10"/>
+            <text x="1050" y="166" class="ttl">sosend</text><text x="1050" y="183" class="sub">用户数据 → mbuf</text>
+            <rect class="bx tx" x="940" y="234" width="220" height="46" rx="10"/>
+            <text x="1050" y="254" class="ttl">udp_output</text><text x="1050" y="271" class="sub">伪首部 / 校验和 / UDP 首部</text>
+            <rect class="bx tx" x="940" y="322" width="220" height="46" rx="10"/>
+            <text x="1050" y="342" class="ttl">ip_output</text><text x="1050" y="359" class="sub">路由 / 分片 / 首部校验和</text>
+            <rect class="bx tx" x="940" y="410" width="220" height="46" rx="10"/>
+            <text x="1050" y="430" class="ttl">ether_output</text><text x="1050" y="447" class="sub">ARP / 贴 MAC 头 / 入队</text>
+            <rect class="bx tx" x="940" y="498" width="220" height="46" rx="10"/>
+            <text x="1050" y="518" class="ttl">if_snd</text><text x="1050" y="535" class="sub">接口发送队列</text>
+            <rect class="bx tx" x="940" y="586" width="220" height="46" rx="10"/>
+            <text x="1050" y="606" class="ttl">if_start / lestart</text><text x="1050" y="623" class="sub">取帧交给网卡</text>
+            <rect class="bx hw" x="940" y="674" width="220" height="46" rx="10"/>
+            <text x="1050" y="694" class="hwtext">网卡发送（LANCE TX）</text><text x="1050" y="711" class="hwsub">硬件发送</text>
+
+            <!-- 中间：分支/初始化辅助 -->
+            <rect class="bx side" x="450" y="160" width="200" height="40" rx="9"/>
+            <text x="550" y="178" class="ttl" style="font-size:12px">udp_ctlinput</text><text x="550" y="192" class="sub">ICMP 差错通知</text>
+            <rect class="bx side" x="450" y="250" width="200" height="46" rx="10"/>
+            <text x="550" y="270" class="ttl">icmp_input</text><text x="550" y="287" class="sub">Protocol = 1</text>
+            <rect class="bx side" x="450" y="380" width="200" height="46" rx="10"/>
+            <text x="550" y="400" class="ttl">ARP 解析</text><text x="550" y="417" class="sub">arpresolve（缓存未命中）</text>
+            <rect class="bx side" x="450" y="520" width="200" height="46" rx="10"/>
+            <text x="550" y="540" class="ttl">ARP 输入</text><text x="550" y="557" class="sub">arpintrq → arpintr</text>
+            <rect class="bx side" x="700" y="340" width="180" height="46" rx="10"/>
+            <text x="790" y="360" class="ttl">ip_forward</text><text x="790" y="377" class="sub">TTL−1 / 查路由</text>
+            <text x="790" y="402" class="lab">非本机且允许转发</text>
+            <text x="550" y="446" class="lab">ARP 未命中时当前包排队/返回，应答后重发</text>
+
+            <!-- 主链箭头 -->
+            <path class="lineT" d="M150 762 V720"/>
+            <path class="lineT" d="M150 674 V632"/>
+            <path class="lineT" d="M150 586 V544"/>
+            <path class="lineT" d="M150 498 V456"/>
+            <path class="lineT" d="M150 410 V368"/>
+            <path class="lineT" d="M150 322 V280"/>
+            <path class="lineT" d="M150 234 V192"/>
+            <path class="lineT" d="M150 146 V104"/>
+
+            <path class="lineA" d="M1050 104 V146"/>
+            <path class="lineA" d="M1050 192 V234"/>
+            <path class="lineA" d="M1050 280 V322"/>
+            <path class="lineA" d="M1050 368 V410"/>
+            <path class="lineA" d="M1050 456 V498"/>
+            <path class="lineA" d="M1050 544 V586"/>
+            <path class="lineA" d="M1050 632 V674"/>
+
+            <!-- 分支箭头 -->
+            <path class="lineN" d="M260 540 H380 V543 H450"/>
+            <path class="lineN" d="M260 340 H400 V273 H450"/>
+            <path class="lineN" d="M260 360 H700"/>
+            <path class="lineA" d="M880 360 H940"/>
+            <path class="lineA" d="M940 432 H700 V403 H650"/>
+            <path class="lineN" d="M550 250 V200"/>
+            <path class="lineD" d="M1050 720 V748 H370 V697 H260"/>
+            <path class="lineD" d="M260 697 H370 V748 H1050" style="display:none"/>
+
+            <!-- 注释 -->
+            <text x="292" y="432" class="lab" style="text-anchor:start">schednetisr(NETISR_IP)</text>
+            <text x="292" y="594" class="lab" style="text-anchor:start">软件中断</text>
+            <text x="292" y="682" class="lab" style="text-anchor:start">硬件中断</text>
+            <text x="780" y="738" class="lab" style="fill:#b45309">发送完成/出错中断：leintr 复位硬件 → lestart 发下一帧</text>
+            <text x="600" y="840" class="lab" style="font-size:11px;fill:#475569">图 10-1　Ethernet–IP–UDP 处理流程（实线：主流程；虚线：发送完成中断/分支；左侧接收自下而上，右侧发送自上而下）</text>
+          </svg>
+        </div>
+        <figcaption class="fig-title">先画两条竖线，再补中间的 ARP / ICMP / ip_forward，最后补底部的中断线。</figcaption>
+      </figure>
+
+      <h3><span class="h-num">10.1</span>手写顺序：先骨架，再血肉</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>① 发送线（右侧，从上到下）</h4>
+          <div class="formula light">sendto → sosend → udp_output → ip_output
+→ ether_output → if_snd → if_start/lestart → 网卡发送
+（发送完成/出错中断：leintr → lestart → 下一帧）</div>
+          <ul class="clean">
+            <li><b>sendto</b>：用户态→内核态；sosend 把用户数据拷进 mbuf。</li>
+            <li><b>udp_output</b>：填伪首部/UDP 首部、算校验和、写回 IP 总长度/TTL/TOS。</li>
+            <li><b>ip_output</b>：路由、分片、IP 首部校验和，调用接口输出。</li>
+            <li><b>ether_output</b>：ARP 解析、贴 14B 以太网首部、入 if_snd、启动 if_start。</li>
+            <li><b>lestart</b>：从队列取帧交给 LANCE；发完中断由 leintr 再调它。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>② 接收线（左侧，从下到上）</h4>
+          <div class="formula light">网卡接收 → leintr → leread → ether_input
+→ ipintrq → ipintr → udp_input → socket 队列 → recvfrom</div>
+          <ul class="clean">
+            <li><b>leintr</b>：硬件中断；收帧调 leread。</li>
+            <li><b>leread</b>：减 14+4、判广播/多播/本机、拷贝成 mbuf、调 ether_input。</li>
+            <li><b>ether_input</b>：按 Type 分用；IP 入 ipintrq，<code class="inline">schednetisr</code> 调度软件中断。</li>
+            <li><b>ipintr</b>：校验/重组/转发/按 Protocol 分用；本机 UDP → udp_input。</li>
+            <li><b>udp_input</b>：校验和、查 PCB、交付 socket 队列；唤醒进程；<code class="inline">recvfrom</code> 取走。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3><span class="h-num">10.2</span>侧线：不要漏掉的 5 个分支</h3>
+      <div class="card">
+        <ul class="clean">
+          <li><b>ARP 输入：</b><code class="inline">ether_input</code> 发现类型 0x0806 → 入 <code class="inline">arpintrq</code> → <code class="inline">arpintr</code> 处理 ARP 请求/应答；应答后让等待的包继续发送。</li>
+          <li><b>ARP 解析：</b><code class="inline">ether_output</code> 调 <code class="inline">arpresolve</code>；缓存命中直接取 MAC，未命中发 ARP 请求、当前包排队/返回，等 ARP 应答后重发。</li>
+          <li><b>ICMP 输入：</b><code class="inline">ipintr</code> 发现 Protocol=1 → <code class="inline">icmp_input</code>；处理 Echo、差错；差错可通知 <code class="inline">udp_ctlinput</code>。</li>
+          <li><b>转发：</b><code class="inline">ipintr</code> 发现目的不是本机且允许转发 → <code class="inline">ip_forward</code>（TTL−1、重算校验和、查路由/必要时 ICMP）→ <code class="inline">ip_output</code>。</li>
+          <li><b>初始化：</b><code class="inline">main → domaininit → udp_init</code>（以及接口初始化）；在主流程之外，画在图上角即可。</li>
+        </ul>
+      </div>
+
+      <h3><span class="h-num">10.3</span>20 分检查表（画完逐项打勾）</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>主链</h4>
+          <ul class="checklist">
+            <li>左侧接收链完整（网卡→…→recvfrom）</li>
+            <li>右侧发送链完整（sendto→…→网卡）</li>
+            <li>leintr 收帧调 leread</li>
+            <li>leintr 发完/出错调 lestart</li>
+            <li>ether_input 按 Type 分用（IP/ARP）</li>
+            <li>ipintr 按 Protocol 分用（UDP/ICMP）</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>得分细节</h4>
+          <ul class="checklist">
+            <li>标出“硬件中断 leintr / 软件中断 ipintr”</li>
+            <li>标出 schednetisr 与 ipintrq</li>
+            <li>标出 ARP 解析/ARP 输入</li>
+            <li>标出 ip_forward / icmp_input</li>
+            <li>标出 if_snd / if_start / lestart</li>
+            <li>标出 socket 接收队列 / PCB / 校验和</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout navy"><span class="label">阅卷关键词</span>不要只画方框不写函数名。至少出现：<code class="inline">leintr</code>、<code class="inline">leread</code>、<code class="inline">ether_input</code>、<code class="inline">ipintrq</code>、<code class="inline">ipintr</code>、<code class="inline">udp_input</code>、<code class="inline">sendto</code>、<code class="inline">udp_output</code>、<code class="inline">ip_output</code>、<code class="inline">ether_output</code>、<code class="inline">if_snd</code>、<code class="inline">lestart</code>、<code class="inline">recvfrom</code>。箭头方向不要反：<b>收自下而上，发自上而下</b>。</div>
+    </section>
+    <section class="section fade" id="code">
+      <div class="section-head">
+        <div class="sec-num">11</div>
+        <div>
+          <h2>15 分编程：位操作求平均 / 置位 / 清位</h2>
+          <div class="sec-sub">题目会换皮，骨架不变：读入 → 位操作 → 输出（十进制 + 二进制）。先背“求平均”，再背“置 1/清 0”。</div>
+          <div class="sec-meta"><span class="tag must">15 分</span><span class="tag hot">完整可编译</span><span class="tag under">注意 %b 非标准</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>一句话记忆：</b>求平均就是 <code class="inline">(n + m) &gt;&gt; 1</code>；置 1 就是 <code class="inline">n | (1 &lt;&lt; m)</code>；清 0 就是 <code class="inline">n &amp; ~(1 &lt;&lt; m)</code>。剩下的工作是：<b>把输入输出写完整</b>。</div>
+
+      <h3><span class="h-num">11.1</span>老师原版：用 <code class="inline">%b</code> 打印二进制（考试优先）</h3>
+      <p>题目：读取用户键盘输入的两个整数 n、m，用位操作求平均值，并用二进制形式打印出来。</p>
+      <div class="code-block"><span class="cm">/* 老师课件/手写范围原版：直接用 %b 打印二进制 */</span>
+<span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="kw">int</span> n = 0, m = 0, i = 0;
+    scanf(<span class="st">"%d%d"</span>, &amp;n, &amp;m);      <span class="cm">// 若输入是 5,7，改成 "%d,%d"</span>
+    i = (m + n) &gt;&gt; 1;
+    printf(<span class="st">"平均值 = %d\n"</span>, i);
+    printf(<span class="st">"平均值二进制序列为%b\n"</span>, i);  <span class="cm">// 老师课件写法</span>
+    <span class="kw">return</span> 0;
+}</div>
+      <div class="callout"><span class="label">以老师课件为主</span>老师没有手写 32 位循环，而是直接用 <code class="inline">printf("%b", x)</code> 打印二进制。注意：<code class="inline">%b</code> 输出不带前导 0（例如 6 打印成 <code class="inline">110</code>，不是 32 位补零）；它不是老标准 C 的格式符，但老师课件这样写，纸面考试优先按这个写。下面给一个兼容写法，只在环境不支持 <code class="inline">%b</code> 时使用。</div>
+      <h4>兼容写法（仅当 <code class="inline">%b</code> 不可用 / 明确要求固定 32 位时）</h4>
+      <div class="code-block"><span class="cm">/* 兼容写法：标准 C 没有 %b 时，用循环逐位输出 */</span>
+<span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="cm">/* 打印 32 位二进制；标准 C 没有 %b，用循环最稳 */</span>
+<span class="kw">void</span> <span class="fn">print_binary</span>(<span class="kw">unsigned int</span> x) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = 31; i &gt;= 0; --i) {
+        putchar(((x &gt;&gt; i) &amp; 1U) ? <span class="st">'1'</span> : <span class="st">'0'</span>);
+        <span class="kw">if</span> (i % 8 == 0) putchar(<span class="st">' '</span>);
+    }
+    putchar(<span class="st">'\n'</span>);
+}
+
+<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="kw">int</span> n, m;
+    printf(<span class="st">"请输入两个整数 n m："</span>);
+    <span class="kw">if</span> (scanf(<span class="st">"%d%d"</span>, &amp;n, &amp;m) != 2) <span class="kw">return</span> 1;
+
+    <span class="kw">int</span> avg = (n + m) &gt;&gt; 1;   <span class="cm">// 位操作：右移 1 位 = 除以 2</span>
+
+    printf(<span class="st">"平均值 = %d\n"</span>, avg);
+    printf(<span class="st">"平均值的二进制 = "</span>);
+    print_binary((<span class="kw">unsigned int</span>)avg);
+
+    <span class="kw">return</span> 0;
+}</div>
+      <div class="callout warn"><span class="label">怎么选</span>老师原版是 <code class="inline">printf("%b", x)</code>，考试优先按这个写；如果题目明确要求“32 位、补前导 0、分组输出”，再用上面的 <code class="inline">print_binary</code> 循环。不要把“老师的方法”误记成手写循环。</div>
+
+      <h3><span class="h-num">11.2</span>变体 A：把第 m 位置 1，打印前后二进制（往年编程题）</h3>
+      <div class="code-block"><span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+
+<span class="kw">void</span> <span class="fn">print_binary</span>(<span class="kw">unsigned int</span> x) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = 31; i &gt;= 0; --i) {
+        putchar(((x &gt;&gt; i) &amp; 1U) ? <span class="st">'1'</span> : <span class="st">'0'</span>);
+        <span class="kw">if</span> (i % 8 == 0) putchar(<span class="st">' '</span>);
+    }
+    putchar(<span class="st">'\n'</span>);
+}
+
+<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="kw">int</span> n, m;
+    scanf(<span class="st">"%d%d"</span>, &amp;n, &amp;m);
+
+    printf(<span class="st">"操作前："</span>);
+    print_binary((<span class="kw">unsigned int</span>)n);
+
+    n = n | (<span class="kw">int</span>)(1U &lt;&lt; m);   <span class="cm">// 第 m 位置 1（m 从 0 开始）</span>
+
+    printf(<span class="st">"操作后："</span>);
+    print_binary((<span class="kw">unsigned int</span>)n);
+
+    <span class="kw">return</span> 0;
+}</div>
+
+      <div class="callout"><span class="label">老师写法</span>变体 A 也可以直接写 <code class="inline">printf("操作前：%b\n", n);</code> 和 <code class="inline">printf("操作后：%b\n", n);</code>，不必手写循环。考试优先用 <code class="inline">%b</code>；循环只作为“环境不支持 %b”的备选。</div>
+
+      <h3><span class="h-num">11.3</span>变体 B：第 m 位清 0 / 判断奇偶</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>第 m 位清 0</h4>
+          <div class="formula light">n = n &amp; ~(1 &lt;&lt; m);</div>
+          <p class="small">先构造只有第 m 位为 1 的掩码，取反后只有第 m 位是 0，其余全 1；再与 n 相与。</p>
+        </div>
+        <div class="card">
+          <h4>判断奇数/偶数</h4>
+          <div class="formula light">if (n &amp; 1)  printf("奇数\n");
+else          printf("偶数\n");</div>
+          <p class="small">最低位为 1 → 奇数；为 0 → 偶数。也可以写 <code class="inline">(n &amp; 1) == 1</code>，括号更清楚。</p>
+        </div>
+      </div>
+
+      <h3><span class="h-num">11.4</span>考试评分点 &amp; 检查清单</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>评分点（15 分大概怎么给）</h4>
+          <ul class="clean">
+            <li>完整框架：<code class="inline">#include</code>、<code class="inline">main</code>、变量声明、<code class="inline">return 0</code>（2–3 分）。</li>
+            <li>正确读入 n、m（2 分）。</li>
+            <li>正确写出位操作表达式（3–5 分）。</li>
+            <li>正确输出十进制/二进制（3 分）。</li>
+            <li>操作前后都打印、格式清楚（2–3 分）。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>交卷前检查</h4>
+          <ul class="checklist">
+            <li>m 是从 0 开始还是从 1 开始？按题目约定</li>
+            <li><code class="inline">1 &lt;&lt; m</code> 是否用了无符号/合法范围</li>
+            <li><code class="inline">scanf</code> 格式与输入是否匹配（空格/逗号）</li>
+            <li>有没有打印“操作前”和“操作后”</li>
+            <li>二进制输出是否补足 32 位/是否换行</li>
+            <li>分号、大括号、return 0 有没有漏</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout"><span class="label">输入格式小技巧</span>老师手写示例用了 <code class="inline">scanf("%d,%d", &amp;n, &amp;m)</code>（逗号分隔）。如果题目输入是“5 7”用 <code class="inline">%d%d</code>，是“5,7”用 <code class="inline">%d,%d</code>。不确定时用两个 <code class="inline">scanf("%d", &amp;n); scanf("%d", &amp;m);</code> 只能处理空白分隔；考试时看清题目给的输入示例，<b>格式跟输入一致</b>。</div>
+    </section>
+    <section class="section fade" id="calc">
+      <div class="section-head">
+        <div class="sec-num">12</div>
+        <div>
+          <h2>15 分计算：复用/分用 + 校验和</h2>
+          <div class="sec-sub">把“接口层 CRC、IP 首部校验和、UDP 校验和、分片、子网、聚合”练成固定步骤。计算题不怕数字，怕单位/字段搞混。</div>
+          <div class="sec-meta"><span class="tag must">15 分</span><span class="tag hot">CRC + Internet checksum</span><span class="tag under">步骤分</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>计算题答题卡：</b>①先写“复用/分用三字段”（送分）；②校验和先判断是 <b>CRC（模 2 除法）</b> 还是 <b>Internet checksum（16 位反码和）</b>；③写清每一步的<b>单位/字段</b>，最后用“验证 = 0xFFFF / 余数 0”收尾。即使结果算错，步骤和字段名也有分。</div>
+
+      <h3><span class="h-num">12.1</span>先拿送分：复用/分用 + 校验和范围</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>层</th><th>复用/分用字段</th><th>校验和</th><th>范围</th></tr></thead>
+          <tbody>
+            <tr><td>接口层（以太网）</td><td><b>Type</b>：0x0800 IP，0x0806 ARP</td><td><b>CRC/FCS</b></td><td>帧的数据部分（硬件算 FCS；课件手算 CRC）</td></tr>
+            <tr><td>网络层（IP）</td><td><b>Protocol</b>：1 ICMP，6 TCP，17 UDP</td><td><b>IP 首部校验和</b></td><td><b>只算 IP 首部</b>（含选项），不算数据</td></tr>
+            <tr><td>传输层（UDP）</td><td><b>Port</b>：源端口 + 目的端口</td><td><b>UDP 校验和</b></td><td>12B 伪首部 + 8B UDP 首部 + 数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="formula light">复用：发送方在首部写“下一层是谁”的字段；
+分用：接收方读字段，把数据交给对应模块/socket。
+以太网：Type → IP/ARP；IP：Protocol → UDP/ICMP/TCP；UDP：Port → PCB → socket。</div>
+
+      <h3><span class="h-num">12.2</span>CRC：模 2 除法</h3>
+      <div class="card">
+        <h4>答题步骤</h4>
+        <ol class="pretty">
+          <li>由 G 的位数确定 <b>r = 位数 − 1</b>（r 是 CRC 位数）。</li>
+          <li>在数据 D 后补 <b>r 个 0</b>。</li>
+          <li>模 2 除法：当前最高位为 1 就与 G 异或，为 0 就跳过；不借位。</li>
+          <li>最后 r 位是余数 R；发送帧 = D + R。</li>
+          <li>校验：把收到的完整码字除以同一个 G；余数 0 → 未检出错误；非 0 → 有错。</li>
+        </ol>
+        <div class="callout warn"><span class="label">单位/位数</span>G=10011 是 5 位 → r=4 → 补 4 个 0；不要补 5 个。最后余数要写满 r 位（如 1110，不是 111）。</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>例：D=1101011011，G=10011</h4>
+          <div class="formula">补 0：11010110110000
+余数：1110
+发送：11010110111110
+校验：11010110111110 ÷ 10011 余 0000</div>
+          <p class="small">完整竖式见 <a href="#ethernet">§05 例题 5-1</a>。</p>
+        </div>
+        <div class="card">
+          <h4>作业：收到 10110011010，G=11001</h4>
+          <div class="formula">G(x)=x^4+x^3+1 → 11001（5 位，r=4）
+补 0 后除 → 余 0000（未检出错误）
+数据 = 前 11−4=7 位 = 1011001
+CRC = 后 4 位 = 1010
+完整帧 = 10110011010</div>
+          <p class="small">若先给数据 1011001 求 CRC，G=11001 → 余 1010；与收到的后 4 位一致。</p>
+        </div>
+      </div>
+
+      <h3><span class="h-num">12.3</span>Internet checksum：16 位反码和</h3>
+      <div class="card">
+        <h4>通用步骤</h4>
+        <ol class="pretty">
+          <li>把要校验的字节按 <b>16 位</b>分组；奇数个字节时末尾补 0。</li>
+          <li>校验和字段先置 0（计算时）。</li>
+          <li>把所有 16 位数相加；若和超过 16 位，把高位进位加到低位（回卷），直到没有进位。</li>
+          <li>取反，得到校验和，填入字段。</li>
+          <li>验证：把校验和字段也算进去求和，回卷后应为 <b>0xFFFF</b>；或取反后为 0。</li>
+        </ol>
+        <div class="formula light">回卷示例：0x21AAC → 0x1AAC + 0x2 = 0x1AAE
+取反：~0x1AAE = 0xE551</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>例：IP 首部（20B）</h4>
+          <div class="formula">4500 0014 1234 0000 4011 0000 C0A8 0101 C0A8 0102
+（校验和字段先置 0）
+和 = 0x21AAC → 回卷 0x1AAE
+取反 = E551
+验证：0x21AAC + 0xE551 = 0x2FFFD → 0xFFFF</div>
+          <p class="small">字段：Ver/IHL+TOS、总长度、ID、标志/偏移、TTL+协议、校验和、源、目的。IP 校验和只覆盖首部。</p>
+        </div>
+        <div class="card">
+          <h4>例：UDP 校验和</h4>
+          <div class="formula">伪首部：C0A8 0101 C0A8 0102 0011 000C
+UDP 首部：04D2 162E 000C 0000
+数据：5445 5354
+和 = 0x24615 → 回卷 0x4617
+取反 = B9E8</div>
+          <p class="small">验证：0x24615 + 0xB9E8 = 0x2FFFD → 0xFFFF。UDP 长度 = 8 + 4 = 12 = 0x000C；协议 17 = 0x11，与 0 拼成 0x0011。</p>
+        </div>
+      </div>
+      <div class="callout"><span class="label">先判断</span>题目给的是 <b>G 比特串</b>、要求“余数/CRC/校验过程” → 用 CRC（模 2 除法）；题目给 IP 首部/UDP 伪首部、要求“校验和” → 用 Internet checksum（16 位反码和）。不要把两者混用。</div>
+
+      <h3><span class="h-num">12.4</span>子网 / VLSM / 路由聚合</h3>
+      <div class="card">
+        <h4>模板</h4>
+        <ol class="pretty">
+          <li>主机数 → 主机位 h：<code class="inline">2^h − 2 ≥ 主机数</code>；前缀 = 32 − h；掩码 = 前缀对应的点分十进制。</li>
+          <li>网络地址 = IP &amp; 掩码；广播 = 网络地址 | ~掩码；可用范围 = 网络地址+1 到广播−1。</li>
+          <li>有类地址：A/B/C 看首字节；B 类可用 65534，C 类 254；选“够用且最接近”的类。</li>
+          <li>利用率 = 实际主机数 / 可用地址数 × 100%。</li>
+          <li>聚合：写二进制，找最长公共前缀；聚合后检查是否包含未分配地址。</li>
+        </ol>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>709 台（作业原题）</h4>
+          <div class="formula">2^9−2=510 &lt; 709 ≤ 2^10−2=1022
+h=10 → 前缀 /22 → 255.255.252.0
+有类：B 类（C 类只有 254，不够）
+VLSM 利用率 = 709/1022 ≈ 69.37%
+B 类利用率 = 709/65534 ≈ 1.08%</div>
+        </div>
+        <div class="card">
+          <h4>3470 台（课件例题）</h4>
+          <div class="formula">2^11−2=2046 &lt; 3470 ≤ 2^12−2=4094
+h=12 → /20 → 255.255.240.0
+有类：B 类最合适（课件取 B）
+B 类利用率 = 3470/65534 ≈ 5.29%
+VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
+        </div>
+      </div>
+      <div class="card">
+        <h4>聚合示例</h4>
+        <div class="formula">10.1.0.0/24、10.1.1.0/24、10.1.2.0/24、10.1.3.0/24
+第三字节 00000000、00000001、00000010、00000011
+公共前缀前 22 位 → 聚合 10.1.0.0/22</div>
+        <p class="small">202.99.98.16/28、.32/28、.48/28、.64/28 不是对齐的连续块，不能干净地聚合成更短前缀；R1 路由表保留四条 /28（.48、.64 下一跳 .33）。最长前缀匹配：多条匹配时选前缀最长的那条。</p>
+      </div>
+
+      <h3><span class="h-num">12.5</span>分片计算（模板 + 4820B 例题）</h3>
+      <div class="card">
+        <div class="formula">数据长度 = IP 总长度 − IP 首部长度
+每片最大数据 = floor((MTU − 首部) / 8) × 8
+分片数 = ceil(数据长度 / 每片最大数据)
+片偏移 = 该片数据起始字节 / 8
+每片总长度 = 该片数据长度 + 首部长度</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>片</th><th>数据</th><th>总长度</th><th>MF</th><th>DF</th><th>偏移</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>0</td></tr>
+              <tr><td>2</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>175</td></tr>
+              <tr><td>3</td><td>1400</td><td>1420</td><td>1</td><td>0</td><td>350</td></tr>
+              <tr><td>4</td><td>600</td><td>620</td><td>0</td><td>0</td><td>525</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">原包 4820B、首部 20B、MTU 1420B：数据 4800B；每片最多 1400B；4800=3×1400+600。DF=1 时不允许分片，MTU 不够就丢弃并回 ICMP 3/4（需要分片但 DF 置位）。</p>
+      </div>
+
+      <h3><span class="h-num">12.6</span>H1→H2 的“过程题”模板</h3>
+      <div class="card">
+        <p><b>答题顺序：</b>①算 H2 的网络，判断是否同网 → ②不同网则交给默认网关 → ③ARP 解析网关 MAC，封装帧（IP 目的仍是 H2）→ ④路由器收帧、查路由、ARP 解析下一跳/主机 MAC、重封装（TTL−1、校验和重算）→ ⑤目的主机收帧、逐层解封装。</p>
+        <div class="formula light">H1 .18/28 → 网络 .16；H2 .35/28 → 网络 .32；不同网
+→ H1 发帧：目的 MAC=R1(.17)，IP 目的=.35
+→ R1 查表：.32 直连；ARP .35；发帧：目的 MAC=H2，源 MAC=R1 的 Net2 口
+→ H2 收帧，IP 目的匹配，上送 UDP</div>
+        <p class="small">关键一句：<b>IP 地址端到端不变，MAC 地址逐跳改变</b>；路由器要重算 IP 首部校验和（TTL 变了）。</p>
+      </div>
+
+      <h3><span class="h-num">12.7</span>计算题易错清单</h3>
+      <ul class="clean">
+        <li>CRC：G 的位数 → r = 位数−1；补 r 个 0；余数写满 r 位；校验时要用“完整码字”除。</li>
+        <li>Internet checksum：校验和字段先置 0；16 位分组；进位回卷；最后取反；验证应为 0xFFFF。</li>
+        <li>UDP 伪首部：协议号 17；长度是 UDP 长度（8+数据）；0 和 17 拼成一个 16 位字 0x0011。</li>
+        <li>IP 校验和：只算首部；不含数据；TTL 改变后要重算。</li>
+        <li>分片：偏移单位是 8B；每片（除最后）数据长度是 8 的倍数；MF 最后一片为 0。</li>
+        <li>子网：可用主机数要减 2；前缀和掩码对应；主机位取“够用的最小 h”。</li>
+        <li>聚合：先二进制找公共前缀；不要聚合出未分配的地址块。</li>
+      </ul>
+    </section>
+    <section class="section fade" id="mock">
+      <div class="section-head">
+        <div class="sec-num">13</div>
+        <div>
+          <h2>模拟自测：10 道选择 + 大题口头抽查</h2>
+          <div class="sec-sub">先限时 20 分钟做选择，点“提交”看分数和解析；大题不要看答案，按顺序口述/默写。</div>
+          <div class="sec-meta"><span class="tag must">查漏补缺</span><span class="tag hot">目标 8/10</span><span class="tag under">错题回看对应章节</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>用法：</b>不要边做边翻书。做完 10 题提交，错哪题就回到对应章节；如果错在“顺序/字段”类，把 §09 对应模板抄一遍。选择题目标 <b>8/10</b>；低于 6 题说明范围还没熟，先回 §01–§08。</div>
+
+      <div class="quiz" id="quiz">
+        <div class="q" data-answer="B">
+          <div class="q-title"><span class="qn">01</span>C 语言：<code class="inline">#define F(x) x*x</code>，执行 <code class="inline">F(3+1)</code> 的结果是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq1" value="A"><span class="ol">A.</span><span>16</span></label>
+          <label class="opt"><input type="radio" name="mq1" value="B"><span class="ol">B.</span><span>7</span></label>
+          <label class="opt"><input type="radio" name="mq1" value="C"><span class="ol">C.</span><span>8</span></label>
+          <label class="opt"><input type="radio" name="mq1" value="D"><span class="ol">D.</span><span>4</span></label>
+          <div class="explain">宏先文本替换：<code class="inline">F(3+1) → 3+1*3+1 = 3+3+1 = 7</code>。不是 <code class="inline">(3+1)*(3+1)</code>；要加括号：<code class="inline">#define F(x) ((x)*(x))</code>。</div>
+        </div>
+
+        <div class="q" data-answer="C">
+          <div class="q-title"><span class="qn">02</span>要把整数 n 的第 3 位（从 0 开始）清 0，正确写法是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq2" value="A"><span class="ol">A.</span><span><code class="inline">n | (1 &lt;&lt; 3)</code></span></label>
+          <label class="opt"><input type="radio" name="mq2" value="B"><span class="ol">B.</span><span><code class="inline">n &amp; (1 &lt;&lt; 3)</code></span></label>
+          <label class="opt"><input type="radio" name="mq2" value="C"><span class="ol">C.</span><span><code class="inline">n &amp; ~(1 &lt;&lt; 3)</code></span></label>
+          <label class="opt"><input type="radio" name="mq2" value="D"><span class="ol">D.</span><span><code class="inline">n ^ (1 &lt;&lt; 3)</code></span></label>
+          <div class="explain">清 0 用“与上反码”：<code class="inline">1 &lt;&lt; 3</code> 只有第 3 位为 1，取反后只有第 3 位为 0，其余全 1；再与 n 相与，其他位不变。A 是置 1，B 是取位（其余清零），D 是翻转。</div>
+        </div>
+
+        <div class="q" data-answer="C">
+          <div class="q-title"><span class="qn">03</span>应用程序调用 <code class="inline">sendto</code> 发送数据时，CPU 状态的变化是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq3" value="A"><span class="ol">A.</span><span>从内核态转换到用户态</span></label>
+          <label class="opt"><input type="radio" name="mq3" value="B"><span class="ol">B.</span><span>状态不变，一直在用户态</span></label>
+          <label class="opt"><input type="radio" name="mq3" value="C"><span class="ol">C.</span><span>从用户态转换到内核态</span></label>
+          <label class="opt"><input type="radio" name="mq3" value="D"><span class="ol">D.</span><span>状态不变，一直在内核态</span></label>
+          <div class="explain">系统调用通过陷入指令进入内核，CPU 从用户态切到内核态；返回时再回用户态。题目问“调用时”，选 C。</div>
+        </div>
+
+        <div class="q" data-answer="B">
+          <div class="q-title"><span class="qn">04</span>关于中断，下列说法正确的是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq4" value="A"><span class="ol">A.</span><span>中断只能由用户程序主动发起</span></label>
+          <label class="opt"><input type="radio" name="mq4" value="B"><span class="ol">B.</span><span>中断是异步事件，中断处理程序在内核态运行</span></label>
+          <label class="opt"><input type="radio" name="mq4" value="C"><span class="ol">C.</span><span>中断处理程序运行在用户态</span></label>
+          <label class="opt"><input type="radio" name="mq4" value="D"><span class="ol">D.</span><span>中断一定发生在系统调用之后</span></label>
+          <div class="explain">中断由硬件/定时器异步触发；处理程序是内核代码，运行在内核态。A 是系统调用的特点；C/D 错。</div>
+        </div>
+
+        <div class="q" data-answer="B">
+          <div class="q-title"><span class="qn">05</span>在小端序主机上，16 位整数 <code class="inline">0xABCD</code> 在内存中从低地址到高地址的存放顺序是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq5" value="A"><span class="ol">A.</span><span>0xAB, 0xCD</span></label>
+          <label class="opt"><input type="radio" name="mq5" value="B"><span class="ol">B.</span><span>0xCD, 0xAB</span></label>
+          <label class="opt"><input type="radio" name="mq5" value="C"><span class="ol">C.</span><span>0x00, 0xAB</span></label>
+          <label class="opt"><input type="radio" name="mq5" value="D"><span class="ol">D.</span><span>0xAB, 0x00</span></label>
+          <div class="explain">小端：低字节放低地址。<code class="inline">0xABCD</code> 低字节是 <code class="inline">0xCD</code>，所以低地址存 CD，高地址存 AB。网络字节序（大端）才是 AB、CD。</div>
+        </div>
+
+        <div class="q" data-answer="C">
+          <div class="q-title"><span class="qn">06</span>UDP 校验和计算的范围是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq6" value="A"><span class="ol">A.</span><span>UDP 首部 + 数据</span></label>
+          <label class="opt"><input type="radio" name="mq6" value="B"><span class="ol">B.</span><span>整个 IP 首部 + UDP 首部 + 数据</span></label>
+          <label class="opt"><input type="radio" name="mq6" value="C"><span class="ol">C.</span><span>12B 伪首部 + UDP 首部 + 数据</span></label>
+          <label class="opt"><input type="radio" name="mq6" value="D"><span class="ol">D.</span><span>以太网首部 + IP 首部 + UDP 首部 + 数据</span></label>
+          <div class="explain">UDP 校验和 = 伪首部（源/目的 IP、0、协议 17、UDP 长度）+ UDP 首部 + 数据；不包含整个 IP 首部，也不包含以太网首部。伪首部不传输。</div>
+        </div>
+
+        <div class="q" data-answer="A">
+          <div class="q-title"><span class="qn">07</span>IPv4 首部校验和（ ）。</div>
+          <label class="opt"><input type="radio" name="mq7" value="A"><span class="ol">A.</span><span>只校验 IP 首部，不校验数据；每跳 TTL 改变后要重算</span></label>
+          <label class="opt"><input type="radio" name="mq7" value="B"><span class="ol">B.</span><span>校验 IP 首部和全部数据</span></label>
+          <label class="opt"><input type="radio" name="mq7" value="C"><span class="ol">C.</span><span>只校验数据，不校验首部</span></label>
+          <label class="opt"><input type="radio" name="mq7" value="D"><span class="ol">D.</span><span>由 UDP 负责计算，IP 不计算</span></label>
+          <div class="explain">IP 首部校验和只覆盖首部（含选项），不覆盖数据；路由器每跳把 TTL 减 1，因此要重新计算首部校验和。数据由 UDP/TCP 校验和负责。</div>
+        </div>
+
+        <div class="q" data-answer="D">
+          <div class="q-title"><span class="qn">08</span>下列工具中，哪一个不主要依赖 ICMP 协议工作？</div>
+          <label class="opt"><input type="radio" name="mq8" value="A"><span class="ol">A.</span><span>ping</span></label>
+          <label class="opt"><input type="radio" name="mq8" value="B"><span class="ol">B.</span><span>traceroute</span></label>
+          <label class="opt"><input type="radio" name="mq8" value="C"><span class="ol">C.</span><span>tracert</span></label>
+          <label class="opt"><input type="radio" name="mq8" value="D"><span class="ol">D.</span><span>telnet</span></label>
+          <div class="explain">ping 用 ICMP Echo；traceroute/tracert 用 TTL 递增 + ICMP Time Exceeded；telnet 是 TCP 应用层远程登录协议，不依赖 ICMP。</div>
+        </div>
+
+        <div class="q" data-answer="B">
+          <div class="q-title"><span class="qn">09</span>ether_input 中广播/多播的判断，正确顺序是（ ）。</div>
+          <label class="opt"><input type="radio" name="mq9" value="A"><span class="ol">A.</span><span>先多播，后广播；两个独立 if</span></label>
+          <label class="opt"><input type="radio" name="mq9" value="B"><span class="ol">B.</span><span>先广播，后多播；用 else if 保证互斥</span></label>
+          <label class="opt"><input type="radio" name="mq9" value="C"><span class="ol">C.</span><span>先多播，后广播；用 else if</span></label>
+          <label class="opt"><input type="radio" name="mq9" value="D"><span class="ol">D.</span><span>只判断广播，不需要判断多播</span></label>
+          <div class="explain">广播地址 ff:ff:ff:ff:ff:ff 的第一字节最低位也是 1，因此广播也满足多播条件；必须先判广播，再用 else if 判多播，保证 M_BCAST 和 M_MCAST 互斥。否则广播会被误标/双标。</div>
+        </div>
+
+        <div class="q" data-answer="C">
+          <div class="q-title"><span class="qn">10</span>一个网络最多有 709 台计算机，若分配 VLSM 地址，子网掩码最长可达（ ）。</div>
+          <label class="opt"><input type="radio" name="mq10" value="A"><span class="ol">A.</span><span>255.255.255.0（/24）</span></label>
+          <label class="opt"><input type="radio" name="mq10" value="B"><span class="ol">B.</span><span>255.255.254.0（/23）</span></label>
+          <label class="opt"><input type="radio" name="mq10" value="C"><span class="ol">C.</span><span>255.255.252.0（/22）</span></label>
+          <label class="opt"><input type="radio" name="mq10" value="D"><span class="ol">D.</span><span>255.255.248.0（/21）</span></label>
+          <div class="explain">需要 <code class="inline">2^h − 2 ≥ 709</code>；<code class="inline">2^9−2=510</code> 不够，<code class="inline">2^10−2=1022</code> 够，所以 h=10，前缀=32−10=22，即 /22（255.255.252.0）。</div>
+        </div>
+
+        <div class="quiz-actions">
+          <button class="btn btn-primary" id="quiz-submit" type="button">提交并看解析</button>
+          <button class="btn btn-ghost" id="quiz-reset" type="button">重做</button>
+          <span id="quiz-result" role="status"></span>
+        </div>
+      </div>
+      <noscript><div class="callout warn">当前浏览器未启用 JavaScript，请直接看每题下方的说明；或对照 §14 速记。</div></noscript>
+
+      <h3><span class="h-num">13.1</span>大题口头抽查（不看答案）</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>简答（每题 30 秒）</h4>
+          <ul class="clean">
+            <li>leintr 收到帧/发送完成分别做什么？</li>
+            <li>m_pkthdr.len 为什么必要？</li>
+            <li>UDP 校验和范围？为什么加伪首部？</li>
+            <li>udp_input 四个判断的顺序及理由？</li>
+            <li>ether_input 广播/多播顺序，else 为什么不能删？</li>
+            <li>htons 作用？发送数据遍历几次？</li>
+            <li>udp_output 校验和前后填哪些 IP 首部字段？</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>编程 / 计算 / 流程图</h4>
+          <ul class="clean">
+            <li>手写“位操作求平均”的完整 C 代码（含二进制输出）。</li>
+            <li>CRC：D=1101011011，G=10011，求余数并验证。</li>
+            <li>IP 首部 20B 求校验和；UDP 伪首部 + 首部 + 数据求校验和。</li>
+            <li>4820B/MTU 1420B 分片；709 台 VLSM；10.1.0.0/24–/3 聚合。</li>
+            <li>合上 §10，画 Ethernet–IP–UDP 流程图。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout"><span class="label">如果时间只够做一件事</span>把 §09 的 7 道简答 + §10 的流程图 + §11 的平均值代码，各默写/画一遍。这三块是 55 分（20+20+15），比继续刷选择题更值。</div>
+    </section>
+    <section class="section fade" id="cheat">
+      <div class="section-head">
+        <div class="sec-num">14</div>
+        <div>
+          <h2>考前速记：最后 30 分钟只看这一节</h2>
+          <div class="sec-sub">不要再去开新知识点。把下面的关键词过一遍，进考场先写会做的。</div>
+          <div class="sec-meta"><span class="tag must">考前必看</span><span class="tag hot">关键词</span><span class="tag under">可打印</span></div>
+        </div>
+      </div>
+
+      <div class="lead"><b>进考场先做三件事：</b>① 选择题先做有把握的，不会的标记跳过；② 简答先写“结论 + 3 个关键词”，别空着；③ 编程、计算、流程图先写框架/公式，再填细节。时间建议：选择 20 分钟、简答 25 分钟、编程 25 分钟、计算 20 分钟、流程图 25 分钟，留 5 分钟检查。</div>
+
+      <div class="cheat">
+        <div class="row"><div class="k">考试结构</div><div class="v">选择 10×3=30；简答 4×5=20；编程 15；计算 15；流程图 20。范围：C 预编译/位运算、计网 UDP/IP/ICMP、OS 中断/系统调用。</div></div>
+        <div class="row"><div class="k">C 预编译</div><div class="v">预处理在编译前；<code class="inline">""</code> 先当前目录再标准目录，<code class="inline">&lt;&gt;</code> 只标准目录；宏是文本替换、不做语法/类型检查、可能有副作用；宏名和参数左括号之间不能有空格；参数和宏体都加括号；<code class="inline">#include</code> 不加分号。</div></div>
+        <div class="row"><div class="k">C 位运算</div><div class="v">奇偶 <code class="inline">(n&amp;1)</code>；取位 <code class="inline">(n&gt;&gt;m)&amp;1</code>；置 1 <code class="inline">n|(1&lt;&lt;m)</code>；清 0 <code class="inline">n&amp;~(1&lt;&lt;m)</code>；翻转 <code class="inline">n^(1&lt;&lt;m)</code>；平均 <code class="inline">(n+m)&gt;&gt;1</code>；位号从 0 开始；<code class="inline">&amp;</code> 低于 <code class="inline">==</code>，要加括号。</div></div>
+        <div class="row"><div class="k">OS</div><div class="v"><b>系统调用</b>：进程主动、同步、陷入指令、用户态→内核态；例 sendto/recvfrom。 <b>中断</b>：硬件/定时器异步、保存现场、查向量表、ISR 在内核态；上半部快、下半部延迟；<code class="inline">leintr</code> 硬件中断，<code class="inline">ipintr</code> 软件中断。</div></div>
+        <div class="row"><div class="k">复用/分用</div><div class="v">以太网 <b>Type</b>（0x0800 IP / 0x0806 ARP）；IP <b>Protocol</b>（1 ICMP / 6 TCP / 17 UDP）；UDP <b>Port</b>（源/目的端口 → PCB）。</div></div>
+        <div class="row"><div class="k">字节序</div><div class="v">网络序 = 大端；x86 = 小端；0x1234 小端内存 34 12；<code class="inline">htons</code> 16 位主机→网络；<code class="inline">htonl</code> 32 位；IP 首部位段用 <code class="inline">#if BYTE_ORDER</code> 保证 <code class="inline">ip_v</code> 在高 4 位。</div></div>
+        <div class="row"><div class="k">帧 / 接口层</div><div class="v">以太网首部 14B（目的 6+源 6+类型 2）；FCS 4B；MTU 1500；帧最小 64B。广播是特殊多播；<code class="inline">ether_input</code> <b>先广播后多播 else if</b>。leintr：收→leread；发完/错→lestart。leread 减 14+4；ether_input 按 Type 入 ipintrq/arpintrq 并 schednetisr。</div></div>
+        <div class="row"><div class="k">IP 首部</div><div class="v">20B 起；版本/IHL、TOS、总长度、ID、标志/偏移、TTL、协议、校验和、源、目的、选项。IHL 以 4B 为单位；片偏移以 8B 为单位；IP 校验和只算首部；每跳 TTL−1 后重算。</div></div>
+        <div class="row"><div class="k">分片</div><div class="v">每片（除最后）数据长度是 8 的倍数；偏移=字节/8；MF 最后一片=0；DF=1 不允许分片（MTU 不够回 ICMP 3/4）；重组在目的主机，用 ID/源/目的/协议。</div></div>
+        <div class="row"><div class="k">地址/子网</div><div class="v">A 1–126、B 128–191、C 192–223、D 224–239 多播；网络=IP&amp;掩码；广播=网络|~掩码；可用=2^h−2；709→/22（255.255.252.0），B 类利用率 709/65534≈1.08%，VLSM 709/1022≈69.37%；3470→/20，B 类 5.29%。</div></div>
+        <div class="row"><div class="k">路由聚合</div><div class="v">写二进制找最长公共前缀；例 10.1.0.0/24–10.1.3.0/24 → 10.1.0.0/22；不能把未分配地址包进来；最长前缀匹配。</div></div>
+        <div class="row"><div class="k">UDP</div><div class="v">首部 8B：源端口、目的端口、长度、校验和；长度=8+数据；伪首部 12B：源 IP、目的 IP、0、协议 17、UDP 长度；校验和=伪首部+UDP 首部+数据；0 表示未算，算得 0 发 0xFFFF。</div></div>
+        <div class="row"><div class="k">udp_input</div><div class="v">长度/校验和检查 → 广播/多播交所有匹配 PCB，单播查缓存 → 四条件：<b>目的端口→源端口→源 IP→目的 IP</b>（最可能不匹配的最先，|| 短路）→ 无 PCB 回 ICMP 3/3；广播/多播不回。</div></div>
+        <div class="row"><div class="k">udp_output</div><div class="v">28B 覆盖区；计算前：next/prev=0、x1=0、pr=17、len=UDP 长度、src/dst、UDP 端口/长度/校验和置 0；计算后：<b>IP 总长度、TTL、TOS</b>；其余 ip_output 填。</div></div>
+        <div class="row"><div class="k">htons / 遍历</div><div class="v">htons=16 位主机→网络；端口 13=0x000D，不转换会变 0x0D00。发送数据遍历 3 次：sendto 拷入 mbuf、udp_output 算校验和读取、驱动拷入网卡；IP 只算首部；关校验和则 2 次。</div></div>
+        <div class="row"><div class="k">mbuf</div><div class="v">包可跨多个 mbuf（m_next）；每个 m_len 是局部长度；链首 m_pkthdr.len 是整包总长；避免每次遍历整条链，O(1)，空间换时间。</div></div>
+        <div class="row"><div class="k">ICMP</div><div class="v">网络层，封装在 IP（Protocol=1），无端口；校验和只覆盖 ICMP 报文；类型：0/8 Echo、3 不可达（3 端口、4 需要分片）、5 重定向、11 超时、12 参数；ping=8/0；traceroute/tracert=TTL 递增+11；telnet 不是 ICMP。</div></div>
+        <div class="row"><div class="k">CRC</div><div class="v">G 有 r+1 位 → 补 r 个 0 → 模 2 除法（异或）→ 余数 R → 发送 D+R → 接收除 G，余 0 无错。D=1101011011, G=10011 → R=1110；G=11001, 收 10110011010 → 余 0，数据 1011001，CRC 1010。</div></div>
+        <div class="row"><div class="k">Internet checksum</div><div class="v">16 位分组、校验和字段置 0、反码和（进位回卷）、取反；验证和为 0xFFFF。IP 例：E551；UDP 例：B9E8。</div></div>
+        <div class="row"><div class="k">流程图</div><div class="v">收：网卡→leintr→leread→ether_input→ipintrq→ipintr→udp_input→socket→recvfrom；发：sendto→sosend→udp_output→ip_output→ether_output→if_snd→lestart→网卡；发完中断 leintr→lestart。</div></div>
+      </div>
+
+      <h3><span class="h-num">14.1</span>最后 10 句话（进考场前默念）</h3>
+      <div class="card">
+        <ol class="pretty">
+          <li>预编译在编译前，宏是文本替换，括号是命。</li>
+          <li>系统调用主动、同步；中断被动、异步；都进内核态。</li>
+          <li>以太网看 Type，IP 看 Protocol，UDP 看 Port。</li>
+          <li>广播是特殊多播，先判广播，else if 保证互斥。</li>
+          <li>IP 校验和只算首部；UDP 校验和才算伪首部 + 首部 + 数据。</li>
+          <li>UDP 伪首部 = 源 IP + 目的 IP + 0 + 17 + UDP 长度；不传输。</li>
+          <li>udp_input 四条件：目的端口、源端口、源 IP、目的 IP。</li>
+          <li>发送数据 3 次遍历：sendto 拷入、udp_output 校验和、驱动拷出。</li>
+          <li>流程：收自下而上，发自上而下；leintr 是硬件中断，ipintr 是软件中断。</li>
+          <li>大题先写关键词和步骤，计算先写公式/单位，编程先写框架，别空题。</li>
+        </ol>
+      </div>
+
+      <h3><span class="h-num">14.2</span>易错 12 条（考前扫一眼）</h3>
+      <div class="grid-2">
+        <div class="card">
+          <ul class="clean">
+            <li>宏参数没加括号 / 宏名和左括号之间有空格。</li>
+            <li><code class="inline">n &amp; 1 == 1</code> 的优先级坑；写成 <code class="inline">(n&amp;1)==1</code>。</li>
+            <li>位号从 0 开始；清 0 不是 <code class="inline">n &amp; (1&lt;&lt;m)</code>。</li>
+            <li>sendto 返回时是内核态→用户态；问“调用时”是用户态→内核态。</li>
+            <li>中断不是进程，ISR 在内核态。</li>
+            <li>UDP 长度是 8+数据，不是 IP 总长度。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="clean">
+            <li>udp_input 顺序不是“源端口→目的端口”。</li>
+            <li>PCB 是协议控制块，不是进程控制块。</li>
+            <li>UDP 校验和字段 0 是“未计算”；算得 0 要发 0xFFFF。</li>
+            <li>IP 校验和只算首部；每跳 TTL 变后重算。</li>
+            <li>分片偏移单位是 8B；MF 最后一片为 0。</li>
+            <li>CRC 补 r 个 0（r=G 位数−1）；余数写满 r 位。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout navy"><span class="label">最后提醒</span>老师范围已经这么窄了，不要焦虑“没学完”。把 7 道简答、流程图、平均值代码、CRC/校验和、子网/分片这六件事练到能默写，足以覆盖 80% 以上的卷面。12 月 24 日下午，稳住，先拿会做的分。</div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="box">
+    <div>
+      <b>网络协议栈分析与设计 · 期末冲刺手册</b><br>
+      依据：老师手写考试范围、NSA2026 课件（CN Review / CH1–3 / CH4 / CH6 / CH8 / CH23）、往年题回忆整理、课后习题。以老师范围为准，少量标注“低频”的内容只用于防选择题变体。
+    </div>
+    <div>
+      <b>范围边界：</b>不展开 TCP 三次握手/拥塞控制、DNS/HTTP、IPv6、OSPF/BGP、进程调度与文件系统。<br>
+      祝 12 月 24 日下午顺利。
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" id="backTop" type="button" aria-label="回到顶部">↑</button>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  const themeBtn=document.getElementById('themeBtn');
+  const saved=localStorage.getItem('nsa-theme');
+  if(saved){root.setAttribute('data-theme',saved);}
+  function setThemeLabel(){themeBtn.textContent=root.getAttribute('data-theme')==='dark'?'日间模式':'夜间模式';}
+  setThemeLabel();
+  themeBtn.addEventListener('click',()=>{
+    const next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);localStorage.setItem('nsa-theme',next);setThemeLabel();
+  });
+  document.getElementById('printBtn').addEventListener('click',()=>window.print());
+
+  const progress=document.getElementById('readProgress');
+  const sideFill=document.getElementById('sideProgressFill');
+  const sideText=document.getElementById('sideProgressText');
+  function updateProgress(){
+    const h=document.documentElement.scrollHeight-window.innerHeight;
+    const p=h>0?Math.min(100,Math.max(0,window.scrollY/h*100)):0;
+    progress.style.width=p+'%';
+    sideFill.style.width=p+'%';
+    sideText.textContent=Math.round(p)+'%';
+    document.getElementById('backTop').classList.toggle('show',window.scrollY>600);
+  }
+  window.addEventListener('scroll',updateProgress,{passive:true});
+  window.addEventListener('resize',updateProgress);
+  updateProgress();
+  document.getElementById('backTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+
+  const navLinks=[...document.querySelectorAll('#sideNav a')];
+  const sections=navLinks.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+entry.target.id));
+        }
+      });
+    },{rootMargin:'-15% 0px -70% 0px',threshold:0});
+    sections.forEach(s=>io.observe(s));
+  }
+
+  // 打印时展开答案，打印后恢复
+  const details=[...document.querySelectorAll('details')];
+  let opened=[];
+  window.addEventListener('beforeprint',()=>{
+    opened=details.filter(d=>!d.open);
+    opened.forEach(d=>d.open=true);
+  });
+  window.addEventListener('afterprint',()=>{
+    opened.forEach(d=>d.open=false);opened=[];
+  });
+
+  // 选择题自测
+  const quiz=document.getElementById('quiz');
+  if(quiz){
+    const questions=[...quiz.querySelectorAll('.q')];
+    const result=document.getElementById('quiz-result');
+    const submit=document.getElementById('quiz-submit');
+    const reset=document.getElementById('quiz-reset');
+    submit.addEventListener('click',()=>{
+      let score=0;
+      questions.forEach((q,idx)=>{
+        const chosen=q.querySelector('input:checked');
+        const answer=q.dataset.answer;
+        q.classList.remove('correct','wrong','show');
+        if(chosen){
+          q.classList.add('show');
+          if(chosen.value===answer){q.classList.add('correct');score++;}
+          else{q.classList.add('wrong');}
+        }else{
+          q.classList.add('wrong','show');
+        }
+      });
+      result.textContent='得分：'+score+' / '+questions.length+'（目标 8 题以上）';
+      result.className=score>=8?'ok':'bad';
+    });
+    reset.addEventListener('click',()=>{
+      questions.forEach(q=>{
+        q.querySelectorAll('input').forEach(i=>i.checked=false);
+        q.classList.remove('correct','wrong','show');
+      });
+      result.textContent='';result.className='';
+      quiz.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  }
+})();
+</script>
+</body>
+</html>
