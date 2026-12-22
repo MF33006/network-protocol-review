@@ -362,7 +362,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
         <li><b>编程 15：</b>用位操作求两个整数的平均值。</li>
         <li><b>计算 15：</b>UDP / IP / 接口层的复用/分用与校验和。</li>
         <li><b>流程图 20：</b>Ethernet–IP–UDP 处理流程。</li>
-        <li><b>课堂补充：</b>mbuf 宏（MGET / m_get、mtod、dtom）；差错检测方法、应用与优缺点。</li>
+        <li><b>课堂补充：</b>mbuf 宏（MGET / m_get、mtod、dtom）；ipintr 中 m_pullup 的两次调用；差错检测方法、应用与优缺点。</li>
       </ul>
     </aside>
   </div>
@@ -381,7 +381,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
       <a href="#ip"><span class="n">06</span>IP 层</a>
       <a href="#udp"><span class="n">07</span>UDP</a>
       <a href="#icmp"><span class="n">08</span>ICMP</a>
-      <a href="#short"><span class="n">09</span>简答模板 9 题</a>
+      <a href="#short"><span class="n">09</span>简答模板 10 题</a>
       <a href="#flow"><span class="n">10</span>20 分流程图</a>
       <a href="#code"><span class="n">11</span>15 分编程模板</a>
       <a href="#calc"><span class="n">12</span>15 分计算模板</a>
@@ -428,7 +428,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
             <li><b>C 语言：</b>预编译（宏、文件包含、条件编译）+ 位运算（取位、置 1、清 0、移位、平均）。</li>
             <li><b>计网：</b>UDP（首部、校验和、PCB、udp_input/udp_output）、IP（首部、校验和、分片、地址/子网/路由）、ICMP（类型、ping/traceroute/tracert）。</li>
             <li><b>OS：</b>中断处理、系统调用（SC），特别是用户态/内核态的切换。</li>
-            <li><b>课堂补充：</b>mbuf 宏（MGET / m_get、mtod、dtom）；奇偶校验 / Internet checksum / CRC 的应用与优缺点。</li>
+            <li><b>课堂补充：</b>mbuf 宏（MGET / m_get、mtod、dtom）；ipintr 中 m_pullup 的两次调用；奇偶校验 / Internet checksum / CRC 的应用与优缺点。</li>
           </ul>
         </div>
         <div class="card">
@@ -463,6 +463,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
             <tr><td>简答</td><td>udp_output 计算校验和前后分别填了哪些 IP 首部字段</td><td><a href="#short">§09 Q7</a></td><td><span class="tag must">必背</span></td></tr>
             <tr><td>补充</td><td>mbuf 宏：MGET/m_get 的区别、mtod 与 dtom 的方向/局限</td><td><a href="#ethernet">§05.0</a> / <a href="#short">§09 Q8</a></td><td><span class="tag must">新增必背</span></td></tr>
             <tr><td>补充</td><td>奇偶校验 / Internet checksum / CRC 的应用、优缺点对比</td><td><a href="#ethernet">§05.2</a> / <a href="#short">§09 Q9</a></td><td><span class="tag must">新增必背</span></td></tr>
+            <tr><td>补充</td><td>ipintr 中 m_pullup 的两次调用：20B 基础首部 vs hlen 完整首部</td><td><a href="#ip">§06.6</a> / <a href="#short">§09 Q10</a></td><td><span class="tag must">新增必背</span></td></tr>
             <tr><td>编程</td><td>输入 n、m，将 n 的第 m 位置 1，打印操作前后的二进制</td><td><a href="#code">§11</a></td><td><span class="tag hot">变体</span></td></tr>
             <tr><td>计算</td><td>CRC 生成/校验过程（给 G、收序列）</td><td><a href="#calc">§12</a></td><td><span class="tag must">必练</span></td></tr>
             <tr><td>作业</td><td>709 台主机的 VLSM 掩码、A/B/C 选择、地址利用率</td><td><a href="#calc">§12</a></td><td><span class="tag hot">高频</span></td></tr>
@@ -470,7 +471,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
           </tbody>
         </table>
       </div>
-      <div class="callout navy"><span class="label">结论</span>选择题约 3 题 C、4 题计网、3 题 OS；简答 4 题很可能从上面 9 个模板里挑；编程和计算是“换皮题”；流程图就是 CH23 第 3 页原图。复习顺序按本手册即可，不要再去补 TCP、DNS、IPv6、OS 调度。</div>
+      <div class="callout navy"><span class="label">结论</span>选择题约 3 题 C、4 题计网、3 题 OS；简答 4 题很可能从上面 10 个模板里挑；编程和计算是“换皮题”；流程图就是 CH23 第 3 页原图。复习顺序按本手册即可，不要再去补 TCP、DNS、IPv6、OS 调度。</div>
 
       <h3><span class="h-num">0.3</span>两天冲刺路线（可按你的实际时间平移）</h3>
       <div class="plan">
@@ -486,7 +487,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
         <div class="day d2">
           <h4><span class="badge">DAY 2</span> 拿大题：模板 + 流程图 + 套卷</h4>
           <ul>
-            <li><span class="time">上午 3h</span> §09–§10：9 道简答模板；流程图合上答案画 2 遍（先画主链，再补中断/分支）。</li>
+            <li><span class="time">上午 3h</span> §09–§10：10 道简答模板；流程图合上答案画 2 遍（先画主链，再补中断/分支）。</li>
             <li><span class="time">下午 2.5h</span> §11–§12：编程模板默写 2 遍；CRC、IP/UDP 校验和、分片、子网、聚合各做 1 题。</li>
             <li><span class="time">傍晚 1.5h</span> §13 模拟自测：限时 45 分钟做 10 道选择 + 1 道编程 + 1 道计算；对答案。</li>
             <li><span class="time">晚上 1.5h</span> §14 考前速记；只回看错题和流程图，不再开新知识点。</li>
@@ -580,6 +581,8 @@ AVG(2, 4*2)</pre>
 SQUARE(i++)   →  ((i++)*(i++))   // 未定义行为，i 被加两次</pre>
         <p class="small">宏没有类型检查、没有函数调用开销，但会把实参展开多次；函数会在调用时先求实参值。考试里若问“宏和函数的区别”，答：<b>文本替换 vs 运行时调用；不检查类型；可能多次求值；宏可能增大代码体积</b>。</p>
       </div>
+
+      <div class="callout warn"><span class="label">宏不检查类型，但展开后必须合法</span><code class="inline">#define MOD(x,y) x%y</code> 本身不报错；但 <code class="inline">float b=100; MOD(b,a)</code> 展开成 <code class="inline">b%a</code>，而 C 的 <code class="inline">%</code> <b>只能用于整数</b>，<code class="inline">float</code> 不能取模，编译器会报错，程序没有输出。若 <code class="inline">b</code> 是 <code class="inline">int</code>，则 <code class="inline">100%15=10</code>，<code class="inline">printf("%d", z++)</code> 先打印 10、再让 z 变 11；答案为 10。考试要看清变量类型：<b>float/double 不能直接 %</b>。</div>
 
       <h3><span class="h-num">1.4</span>条件编译：一眼看懂即可</h3>
       <pre class="formula">#if BYTE_ORDER == LITTLE_ENDIAN
@@ -1482,13 +1485,51 @@ B 类：709 / (65536−2) = 709 / 65534 ≈ 1.08%</div>
         <p class="small">发送路径：<code class="inline">udp_output → ip_output → ether_output → if_snd → if_start/lestart → 网卡</code>。IP 层不碰 UDP 数据内容，只改首部。</p>
       </div>
 
-      <h3><span class="h-num">6.6</span>低频补充：IP 多播到以太网多播</h3>
+      <h3><span class="h-num">6.6</span>ipintr 中 m_pullup 的两次调用：必要性 + 区别</h3>
+      <div class="callout warn"><span class="label">课堂补充</span>ipintr 在读取 IP 首部前，针对“首部是否连续”做了<b>两次</b>条件式 <code class="inline">m_pullup</code>：第一次保证标准 20B 首部，第二次保证含选项的完整首部。两次不是重复，长度和目的都不同。</div>
+      <div class="card">
+        <pre class="formula">/* 第 1 次：m_len &lt; 20，保证标准 IP 首部连续 */
+if (m-&gt;m_len &lt; sizeof(struct ip) &amp;&amp;
+    (m = m_pullup(m, sizeof(struct ip))) == 0) {
+    ipstat.ips_toosmall++;
+    goto next;
+}
+ip = mtod(m, struct ip *);
+if (ip-&gt;ip_v != IPVERSION) { ... }
+hlen = ip-&gt;ip_hl &lt;&lt; 2;
+if (hlen &lt; sizeof(struct ip)) { ... }  /* 非法首部长度 */
+
+/* 第 2 次：含选项的首部 hlen 超过 m_len，保证完整首部连续 */
+if (hlen &gt; m-&gt;m_len) {
+    if ((m = m_pullup(m, hlen)) == 0) {
+        ipstat.ips_badlen++;
+        goto next;
+    }
+    ip = mtod(m, struct ip *);   /* m_pullup 可能换 mbuf，必须重新 mtod */
+}</pre>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>对比</th><th>第 1 次 m_pullup</th><th>第 2 次 m_pullup</th></tr></thead>
+          <tbody>
+            <tr><td>调用时机</td><td>刚从 ipintrq 取出包，读 IP 首部之前；<code class="inline">m-&gt;m_len &lt; sizeof(struct ip)</code>（&lt; 20B）</td><td>已读出 <code class="inline">ip_v/ip_hl</code> 并算出 <code class="inline">hlen = ip_hl &lt;&lt; 2</code> 后；<code class="inline">hlen &gt; m-&gt;m_len</code></td></tr>
+            <tr><td>拉取长度</td><td><code class="inline">sizeof(struct ip)</code> = <b>20B</b>（标准首部，不含选项）</td><td><code class="inline">hlen</code> = <b>20B + 选项长度</b>（完整首部，24–60B）</td></tr>
+            <tr><td>目的</td><td>保证至少 20B 连续，才能安全用 <code class="inline">mtod</code> 读 <code class="inline">ip_v/ip_hl</code> 等字段</td><td>保证包含 IP 选项的整个首部连续，后续校验和/选项处理/结构体访问才不会跨 mbuf</td></tr>
+            <tr><td>失败后果</td><td><code class="inline">ips_toosmall++</code>，分组太小，丢弃</td><td><code class="inline">ips_badlen++</code>，首部长度不合法/无法连续，丢弃</td></tr>
+            <tr><td>是否总执行</td><td>不一定：很多驱动已把 20B 放在第一个 mbuf，跳过</td><td>不一定：无选项且 hlen=20B 已连续时跳过；有选项/跨 mbuf 才执行</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout"><span class="label">必要性和区别</span><b>必要性：</b>IP 首部长度可变（20–60B）；<code class="inline">mtod</code> 只能访问第一个 mbuf 中连续的数据。第一次保证“至少 20B 基础首部”可读，第二次保证“含选项的完整首部”连续；两次条件不同、长度不同，不能互相替代。<b>区别：</b>第一次在解析前、按固定 20B 拉；第二次在解析后、按动态 hlen 拉；第一次失败算“太短”，第二次失败算“首部长度错”。两次都可能改变 mbuf 指针，成功之后都要重新 <code class="inline">ip = mtod(m, struct ip *)</code>。</div>
+      <div class="callout navy"><span class="label">易错</span>不要把两次 m_pullup 说成“重复调用”；第一次是 20B 基础首部，第二次是 hlen（含选项）完整首部。m_pullup 可能分配/拷贝，开销较大，所以只在条件成立时调用；它返回后 m 可能变，必须重新 mtod。完整简答见 <a href="#short">§09 Q10</a>。</div>
+
+      <h3><span class="h-num">6.7</span>低频补充：IP 多播到以太网多播</h3>
       <div class="card">
         <p>IP 多播地址 224.0.0.0/4 映射到以太网多播 MAC：<code class="inline">01:00:5e</code> + IP 多播地址的低 23 位。例：224.0.0.1 → <code class="inline">01:00:5e:00:00:01</code>；224.0.1.1 → <code class="inline">01:00:5e:00:01:01</code>。</p>
         <p class="small">因为只取低 23 位，32 个不同的 IP 多播地址会映射到同一个 MAC；主机收到后还要在 IP 层按完整目的地址过滤。这个点标“低频”：先保证知道“IP 多播 ≠ 以太网多播，需要映射”即可。</p>
       </div>
 
-      <h3><span class="h-num">6.7</span>IP 层速记</h3>
+      <h3><span class="h-num">6.8</span>IP 层速记</h3>
       <div class="formula">IP 首部 20B：版本/IHL、TOS、总长度、ID、标志/偏移、TTL、协议、校验和、源、目的、选项
 校验和：只算首部；每跳 TTL 变 → 重算
 分片：数据长度除最后一片外是 8 的倍数；偏移 = 字节/8；MF/DF
@@ -1800,8 +1841,8 @@ icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
       <div class="section-head">
         <div class="sec-num">09</div>
         <div>
-          <h2>简答模板：9 道题覆盖 4×5</h2>
-          <div class="sec-sub">往年简答基本从这 9 个原型里挑；Q8/Q9 是老师课堂新增。每题先给“30 秒版”，再给“5 分完整版”；考场上按序号写关键词。</div>
+          <h2>简答模板：10 道题覆盖 4×5</h2>
+          <div class="sec-sub">往年简答基本从这 10 个原型里挑；Q8/Q9/Q10 是老师课堂新增。每题先给“30 秒版”，再给“5 分完整版”；考场上按序号写关键词。</div>
           <div class="sec-meta"><span class="tag must">4×5 分</span><span class="tag hot">建议全背</span><span class="tag under">先默写再点开</span></div>
         </div>
       </div>
@@ -1970,6 +2011,24 @@ icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
             <li><b>检错 ≠ 纠错：</b>检错后通常丢弃/重传；2D 奇偶校验才能纠正部分单比特错，CRC 一般只检错（纠错要靠 FEC/重传）。</li>
           </ol>
           <div class="points"><span>奇偶：弱/便宜</span><span>checksum：软件/端到端</span><span>CRC：突发/链路层</span><span>CRC-32 FCS</span><span>IP 只算首部</span><span>UDP/TCP 端到端</span><span>检错≠纠错</span></div>
+        </div>
+      </details>
+
+      <details class="qa" id="qa10">
+        <summary>Q10　ipintr 中 m_pullup 的两次调用分别在哪里？为什么需要两次？有什么区别？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>ipintr 有两次条件式 m_pullup。第一次在读取 IP 首部前，若 <code class="inline">m_len &lt; 20</code>，就拉 20B 标准首部，保证能读 <code class="inline">ip_v/ip_hl</code>；第二次在算出 <code class="inline">hlen = ip_hl&lt;&lt;2</code> 后，若 <code class="inline">hlen &gt; m_len</code>，就拉 hlen 字节，保证含选项的完整首部连续。两次长度和时机不同，不重复；失败分别记 <code class="inline">ips_toosmall</code> / <code class="inline">ips_badlen</code>；m_pullup 后要重新 <code class="inline">mtod</code>。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>第 1 次（基础首部 20B）：</b>ipintr 刚从 ipintrq 取出包，先判断 <code class="inline">m-&gt;m_len &lt; sizeof(struct ip)</code>（即第一个 mbuf 不足 20B）。若成立且 <code class="inline">m_pullup(m, sizeof(struct ip))</code> 失败，则 <code class="inline">ips_toosmall++</code>、<code class="inline">goto next</code> 丢弃；成功后 <code class="inline">ip = mtod(m, struct ip *)</code>，才能安全读 <code class="inline">ip_v/ip_hl</code>。</li>
+            <li><b>第 2 次（含选项的完整首部）：</b>先由 <code class="inline">hlen = ip-&gt;ip_hl &lt;&lt; 2</code> 算出首部字节数，并检查 <code class="inline">hlen &lt; 20</code>（非法则 <code class="inline">ips_badlen++</code>、丢弃）。若 <code class="inline">hlen &gt; m-&gt;m_len</code>，说明首部（通常因为 IP 选项）没有全部在第一个 mbuf 中，调用 <code class="inline">m_pullup(m, hlen)</code>；失败则 <code class="inline">ips_badlen++</code>、丢弃；成功后重新 <code class="inline">ip = mtod(m, struct ip *)</code>。</li>
+            <li><b>必要性：</b>IP 首部是变长的（20B 基础 + 0–40B 选项），而 <code class="inline">mtod</code> 只能访问第一个 mbuf 中连续的数据。第一次保证“至少 20B 基础首部”连续，否则连 <code class="inline">ip_v/ip_hl</code> 都读不到；第二次保证“含选项的完整首部”连续，否则后续校验和、选项处理会跨 mbuf。两次保护的对象不同，不能省。</li>
+            <li><b>区别：</b>第一次在解析前，按固定 <b>20B</b> 拉；第二次在解析后，按动态 <b>hlen</b>（20–60B）拉。第一次失败是“分组太短”（<code class="inline">ips_toosmall</code>）；第二次失败是“首部长度不合法/无法连续”（<code class="inline">ips_badlen</code>）。</li>
+            <li><b>是否总执行：</b>不一定。大多数驱动已把 20B 放在第一个 mbuf，第一次常跳过；无选项且 hlen=20 时第二次也跳过。只有首部被拆到多个 mbuf 或带选项时才真正调用；m_pullup 可能分配/拷贝，开销较大，所以是条件式。</li>
+            <li><b>重要细节：</b>m_pullup 可能分配新 mbuf 或改变链，返回后 <code class="inline">m</code> 可能变化，所以成功后必须重新 <code class="inline">ip = mtod(m, struct ip *)</code>；不能继续用旧 ip 指针。</li>
+          </ol>
+          <div class="points"><span>ipintr 两次</span><span>第1次 20B</span><span>第2次 hlen</span><span>20B 基础首部</span><span>含选项完整首部</span><span>条件式</span><span>ips_toosmall</span><span>ips_badlen</span><span>重新 mtod</span></div>
+          <p class="small"><b>易错：</b>这不是“重复调用同一件事”；第一次保 20B，第二次保 hlen（含选项）。第二次的触发条件是 <code class="inline">hlen &gt; m-&gt;m_len</code>，不是 <code class="inline">m_len &lt; 20</code>。</p>
         </div>
       </details>
 
@@ -2609,7 +2668,7 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
           </ul>
         </div>
       </div>
-      <div class="callout"><span class="label">如果时间只够做一件事</span>把 §09 的 9 道简答 + §10 的流程图 + §11 的平均值代码，各默写/画一遍。这三块是 55 分（20+20+15），比继续刷选择题更值。</div>
+      <div class="callout"><span class="label">如果时间只够做一件事</span>把 §09 的 10 道简答 + §10 的流程图 + §11 的平均值代码，各默写/画一遍。这三块是 55 分（20+20+15），比继续刷选择题更值。</div>
 
       <h3><span class="h-num">13.2</span>补充模拟：IP 首部校验和 15 分</h3>
       <div class="card">
@@ -2707,13 +2766,14 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
         <div class="row"><div class="k">mbuf</div><div class="v">包可跨多个 mbuf（m_next）；每个 m_len 是局部长度；链首 m_pkthdr.len 是整包总长；避免每次遍历整条链，O(1)，空间换时间。</div></div>
         <div class="row"><div class="k">mbuf 宏</div><div class="v"><b>MGET</b> 宏 / <b>m_get</b> 函数：分配 mbuf；宏快代码大，函数省代码但有调用开销（时间—空间交换）。<b>mtod</b>：mbuf→数据，<code class="inline">(t)(m_data)</code>；<b>dtom</b>：数据→mbuf，按 MSIZE 对齐；簇内 dtom 失效；首部不连续用 <b>m_pullup</b>；m_devget 把设备数据变成链。</div></div>
         <div class="row"><div class="k">差错检测</div><div class="v"><b>奇偶</b>：1 位、最便宜，只检奇数个位错，1D 不纠错、2D 可纠 1 位；<b>Internet checksum</b>：16 位反码和，IP 首部/UDP/TCP，软件省、端到端，弱于 CRC；<b>CRC</b>：模 2 除法，检单比特/突发 &lt; r+1，以太网 FCS（CRC-32）/Wi-Fi/ATM，硬件强、只检不纠。</div></div>
+        <div class="row"><div class="k">ipintr m_pullup</div><div class="v">两次条件式：第 1 次 <code class="inline">m_len &lt; 20</code> 拉 20B 基础首部；第 2 次算出 <code class="inline">hlen</code> 后 <code class="inline">hlen &gt; m_len</code> 拉 hlen（含选项）完整首部；失败 <code class="inline">ips_toosmall / ips_badlen</code>；成功后重新 <code class="inline">mtod</code>；两次不重复。</div></div>
         <div class="row"><div class="k">ICMP</div><div class="v">网络层，封装在 IP（Protocol=1），无端口；校验和只覆盖 ICMP 报文；类型：0/8 Echo、3 不可达（3 端口、4 需要分片）、5 重定向、11 超时、12 参数；ping=8/0；traceroute/tracert=TTL 递增+11；telnet 不是 ICMP。</div></div>
         <div class="row"><div class="k">CRC</div><div class="v">G 有 r+1 位 → 补 r 个 0 → 模 2 除法（异或）→ 余数 R → 发送 D+R → 接收除 G，余 0 无错。D=1101011011, G=10011 → R=1110；G=11001, 收 10110011010 → 余 0，数据 1011001，CRC 1010。</div></div>
         <div class="row"><div class="k">Internet checksum</div><div class="v">16 位分组、校验和字段置 0、反码和（进位回卷）、取反；验证和为 0xFFFF。IP 例：E551；UDP 例：B9E8。</div></div>
         <div class="row"><div class="k">流程图</div><div class="v">收：网卡→leintr→leread→ether_input→ipintrq→ipintr→udp_input→socket→recvfrom；发：sendto→sosend→udp_output→ip_output→ether_output→if_snd→lestart→网卡；发完中断 leintr→lestart。</div></div>
       </div>
 
-      <h3><span class="h-num">14.1</span>最后 12 句话（进考场前默念）</h3>
+      <h3><span class="h-num">14.1</span>最后 13 句话（进考场前默念）</h3>
       <div class="card">
         <ol class="pretty">
           <li>预编译在编译前，宏是文本替换，括号是命。</li>
@@ -2728,10 +2788,11 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
           <li>MGET 宏快、m_get 函数省代码；mtod 找数据，dtom 找 mbuf；dtom 遇簇失效，首部不连续先 m_pullup。</li>
           <li>奇偶最弱、checksum 软件省、CRC 强在链路；检错不等于纠错。</li>
           <li>大题先写关键词和步骤，计算先写公式/单位，编程先写框架，别空题。</li>
+          <li>ipintr 两次 m_pullup：先 20B 基础首部，再 hlen 含选项完整首部；失败分别 toosmall / badlen；m_pullup 后重新 mtod。</li>
         </ol>
       </div>
 
-      <h3><span class="h-num">14.2</span>易错 14 条（考前扫一眼）</h3>
+      <h3><span class="h-num">14.2</span>易错 15 条（考前扫一眼）</h3>
       <div class="grid-2">
         <div class="card">
           <ul class="clean">
@@ -2753,11 +2814,12 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
             <li>分片偏移单位是 8B；MF 最后一片为 0。</li>
             <li>CRC 补 r 个 0（r=G 位数−1）；余数写满 r 位。</li>
             <li>奇偶校验只检奇数个位错；CRC/checksum 是检错，不是纠错；2D 奇偶才可纠正 1 位。</li>
+            <li>ipintr 两次 m_pullup 不是重复：第 1 次 20B 基础首部，第 2 次 hlen（含选项）；成功后都要重新 mtod。</li>
           </ul>
         </div>
       </div>
 
-      <div class="callout navy"><span class="label">最后提醒</span>老师范围已经这么窄了，不要焦虑“没学完”。把 9 道简答、流程图、平均值代码、CRC/校验和、子网/分片这几件事练到能默写，足以覆盖 80% 以上的卷面。12 月 24 日下午，稳住，先拿会做的分。</div>
+      <div class="callout navy"><span class="label">最后提醒</span>老师范围已经这么窄了，不要焦虑“没学完”。把 10 道简答、流程图、平均值代码、CRC/校验和、子网/分片这几件事练到能默写，足以覆盖 80% 以上的卷面。12 月 24 日下午，稳住，先拿会做的分。</div>
     </section>
   </main>
 </div>
