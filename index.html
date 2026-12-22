@@ -363,6 +363,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
         <li><b>计算 15：</b>UDP / IP / 接口层的复用/分用与校验和。</li>
         <li><b>流程图 20：</b>Ethernet–IP–UDP 处理流程。</li>
         <li><b>课堂补充：</b>mbuf 宏（MGET / m_get、mtod、dtom）；ipintr 中 m_pullup 的两次调用；差错检测方法、应用与优缺点。</li>
+        <li><b>习题课：</b>函数调用图 A–E 与两处中断；TCP/UDP/IP 校验和对比；190.87.140.202/29 地址块。</li>
       </ul>
     </aside>
   </div>
@@ -381,7 +382,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
       <a href="#ip"><span class="n">06</span>IP 层</a>
       <a href="#udp"><span class="n">07</span>UDP</a>
       <a href="#icmp"><span class="n">08</span>ICMP</a>
-      <a href="#short"><span class="n">09</span>简答模板 10 题</a>
+      <a href="#short"><span class="n">09</span>简答模板 12 题</a>
       <a href="#flow"><span class="n">10</span>20 分流程图</a>
       <a href="#code"><span class="n">11</span>15 分编程模板</a>
       <a href="#calc"><span class="n">12</span>15 分计算模板</a>
@@ -464,6 +465,9 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
             <tr><td>补充</td><td>mbuf 宏：MGET/m_get 的区别、mtod 与 dtom 的方向/局限</td><td><a href="#ethernet">§05.0</a> / <a href="#short">§09 Q8</a></td><td><span class="tag must">新增必背</span></td></tr>
             <tr><td>补充</td><td>奇偶校验 / Internet checksum / CRC 的应用、优缺点对比</td><td><a href="#ethernet">§05.2</a> / <a href="#short">§09 Q9</a></td><td><span class="tag must">新增必背</span></td></tr>
             <tr><td>补充</td><td>ipintr 中 m_pullup 的两次调用：20B 基础首部 vs hlen 完整首部</td><td><a href="#ip">§06.6</a> / <a href="#short">§09 Q10</a></td><td><span class="tag must">新增必背</span></td></tr>
+            <tr><td>习题课</td><td>函数调用图 A–E 填空 + A/C 两处中断类型与作用</td><td><a href="#flow">§10.4</a> / <a href="#short">§09 Q11</a></td><td><span class="tag must">新增必背</span></td></tr>
+            <tr><td>习题课</td><td>TCP / UDP / IP 校验和的区别，为什么这样设计</td><td><a href="#ethernet">§05.2</a> / <a href="#short">§09 Q12</a></td><td><span class="tag must">新增必背</span></td></tr>
+            <tr><td>习题课</td><td>地址块 190.87.140.202/29：最小/最大地址、掩码、地址数、C 类等价</td><td><a href="#calc">§12.7</a></td><td><span class="tag hot">新增计算</span></td></tr>
             <tr><td>编程</td><td>输入 n、m，将 n 的第 m 位置 1，打印操作前后的二进制</td><td><a href="#code">§11</a></td><td><span class="tag hot">变体</span></td></tr>
             <tr><td>计算</td><td>CRC 生成/校验过程（给 G、收序列）</td><td><a href="#calc">§12</a></td><td><span class="tag must">必练</span></td></tr>
             <tr><td>作业</td><td>709 台主机的 VLSM 掩码、A/B/C 选择、地址利用率</td><td><a href="#calc">§12</a></td><td><span class="tag hot">高频</span></td></tr>
@@ -471,7 +475,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
           </tbody>
         </table>
       </div>
-      <div class="callout navy"><span class="label">结论</span>选择题约 3 题 C、4 题计网、3 题 OS；简答 4 题很可能从上面 10 个模板里挑；编程和计算是“换皮题”；流程图就是 CH23 第 3 页原图。复习顺序按本手册即可，不要再去补 TCP、DNS、IPv6、OS 调度。</div>
+      <div class="callout navy"><span class="label">结论</span>选择题约 3 题 C、4 题计网、3 题 OS；简答 4 题很可能从上面 12 个模板里挑；编程和计算是“换皮题”；流程图就是 CH23 第 3 页原图。复习顺序按本手册即可，不要再去补 TCP、DNS、IPv6、OS 调度。</div>
 
       <h3><span class="h-num">0.3</span>两天冲刺路线（可按你的实际时间平移）</h3>
       <div class="plan">
@@ -487,7 +491,7 @@ html[data-theme="dark"] .cheat .k{color:var(--teal)}
         <div class="day d2">
           <h4><span class="badge">DAY 2</span> 拿大题：模板 + 流程图 + 套卷</h4>
           <ul>
-            <li><span class="time">上午 3h</span> §09–§10：10 道简答模板；流程图合上答案画 2 遍（先画主链，再补中断/分支）。</li>
+            <li><span class="time">上午 3h</span> §09–§10：12 道简答模板；流程图合上答案画 2 遍（先画主链，再补中断/分支）。</li>
             <li><span class="time">下午 2.5h</span> §11–§12：编程模板默写 2 遍；CRC、IP/UDP 校验和、分片、子网、聚合各做 1 题。</li>
             <li><span class="time">傍晚 1.5h</span> §13 模拟自测：限时 45 分钟做 10 道选择 + 1 道编程 + 1 道计算；对答案。</li>
             <li><span class="time">晚上 1.5h</span> §14 考前速记；只回看错题和流程图，不再开新知识点。</li>
@@ -684,6 +688,18 @@ SQUARE(i++)   →  ((i++)*(i++))   // 未定义行为，i 被加两次</pre>
         <p>题目：输入整数 n 和 m，把 n 的第 m 位（从右往左、从 0 开始）置 1，打印 n 操作前、后的二进制序列。</p>
         <div class="formula">核心：n = n | (1 &lt;&lt; m);  // 或 n |= (1U &lt;&lt; m);</div>
         <p class="small">完整代码见 <a href="#code">§11 编程模板</a>。这里先记住：<b>“置 1 用或，清 0 用与上反码，翻转用异或”</b>，以及位号从 0 开始。</p>
+      </div>
+
+      <h4>例题 2-3：习题课位运算选择</h4>
+      <div class="card">
+        <div class="formula">a = 7 ^ 3;      // 111 ^ 011 = 100 = 4
+b = ~4 &amp; 3;    // ~4 = ...11111011，&amp;0011 = 0011 = 3
+printf("%d %d\n", a, b);   // 输出 4 3 → 选 A
+
+a = 01011101，b = 11110000：
+要求高 4 位取反、低 4 位不变 → a ^ b
+// 0101^1111=1010；1101^0000=1101 → 10101101</div>
+        <p class="small">考点：<code class="inline">^</code> 是“不同为 1”；<code class="inline">~</code> 会把所有位取反；<code class="inline">&amp;</code> 与关系/相等运算符的优先级不同，写表达式时加括号。<code class="inline">~4 &amp; 3</code> 中 <code class="inline">~</code> 先算，再 <code class="inline">&amp;</code>。</p>
       </div>
 
       <h3><span class="h-num">2.4</span>求平均：为什么是 <code class="inline">&gt;&gt; 1</code>？</h3>
@@ -1138,7 +1154,7 @@ m = dtom(ip);</div>
 
       <h4>CRC：把“除法余数”附在数据后面</h4>
       <div class="card">
-        <p><b>生成多项式 G：</b>r+1 位比特串（最高位和最低位通常为 1）；<b>r</b> 是校验位位数。发送方：</p>
+        <p><b>生成多项式 G：</b>r+1 位比特串（最高位和最低位通常为 1）；<b>r</b> 是校验位位数。<br><b>位串 ↔ 多项式：</b>位串从高位到低位对应 x 的降幂；例如 <code class="inline">101101</code> → <code class="inline">x<sup>5</sup>+x<sup>3</sup>+x<sup>2</sup>+1</code>（最高位是 x<sup>5</sup>，不是 x<sup>6</sup>）。发送方：</p>
         <ol class="pretty">
           <li>在数据 D 后面补 <b>r 个 0</b>，得到 D·2<sup>r</sup>。</li>
           <li>用 <b>模 2 除法</b>（逐位异或，不借位）除以 G，得到 r 位余数 R。</li>
@@ -1841,8 +1857,8 @@ icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
       <div class="section-head">
         <div class="sec-num">09</div>
         <div>
-          <h2>简答模板：10 道题覆盖 4×5</h2>
-          <div class="sec-sub">往年简答基本从这 10 个原型里挑；Q8/Q9/Q10 是老师课堂新增。每题先给“30 秒版”，再给“5 分完整版”；考场上按序号写关键词。</div>
+          <h2>简答模板：12 道题覆盖 4×5</h2>
+          <div class="sec-sub">往年简答基本从这 12 个原型里挑；Q8/Q9/Q10 是老师课堂新增，Q11/Q12 来自习题课。每题先给“30 秒版”，再给“5 分完整版”；考场上按序号写关键词。</div>
           <div class="sec-meta"><span class="tag must">4×5 分</span><span class="tag hot">建议全背</span><span class="tag under">先默写再点开</span></div>
         </div>
       </div>
@@ -2029,6 +2045,53 @@ icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
           </ol>
           <div class="points"><span>ipintr 两次</span><span>第1次 20B</span><span>第2次 hlen</span><span>20B 基础首部</span><span>含选项完整首部</span><span>条件式</span><span>ips_toosmall</span><span>ips_badlen</span><span>重新 mtod</span></div>
           <p class="small"><b>易错：</b>这不是“重复调用同一件事”；第一次保 20B，第二次保 hlen（含选项）。第二次的触发条件是 <code class="inline">hlen &gt; m-&gt;m_len</code>，不是 <code class="inline">m_len &lt; 20</code>。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa11">
+        <summary>Q11　习题课：函数调用图中的 A、B、C、D、E 分别是什么？A、C 处的中断类型和作用是什么？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>A = <code class="inline">leintr</code>，B = <code class="inline">ether_input</code>，C = <code class="inline">ipintrq</code>，D = <code class="inline">ipintr</code>，E = <code class="inline">ip_output</code>。A 处是网卡硬件中断，收帧调 leread、发完/出错调 lestart；C 处是 IP 输入队列对应的软件中断，ether_input 用 schednetisr 调度，随后 ipintr 从 ipintrq 取包处理。</div>
+          <p><b>完整答案：</b></p>
+          <ol class="pretty">
+            <li><b>A = leintr：</b>网卡中断服务程序。网卡收到帧或发送完成/出错时触发，收帧调 <code class="inline">leread</code>，发完/出错调 <code class="inline">lestart</code>。</li>
+            <li><b>B = ether_input：</b>leread 之后按以太网 Type 分用，把 IP 包排入 <code class="inline">ipintrq</code>、ARP 包排入 <code class="inline">arpintrq</code>、OSI 包排入 <code class="inline">clnlintrq</code>，并调用 <code class="inline">schednetisr</code>。</li>
+            <li><b>C = ipintrq：</b>IP 输入队列。它是“排队/等待”的位置，对应 IP 软件中断；不是函数本身。</li>
+            <li><b>D = ipintr：</b>IP 软件中断处理函数：从 ipintrq 取包，校验、转发/重组、按 Protocol 分用（UDP/ICMP），之后可到 ip_forward/ip_output。</li>
+            <li><b>E = ip_output：</b>IP 输出函数：路由、分片、首部校验和，再交给 ether_output。</li>
+            <li><b>A 的中断：</b>硬件中断（网卡中断）。由网卡硬件触发，属于上半部；作用是尽快取走接收帧（leread）或发送下一帧（lestart），更新统计/复位硬件，避免丢帧。</li>
+            <li><b>C 的中断：</b>软件中断（NETISR_IP，IP 输入队列对应的下半部）。由 <code class="inline">ether_input</code> 通过 <code class="inline">schednetisr(NETISR_IP)</code> 调度，之后 <code class="inline">ipintr</code> 执行；作用是把复杂的 IP 处理从硬件 ISR 中延迟出来，缩短中断占用时间。</li>
+            <li><b>区别：</b>A 是硬件异步事件、由 leintr 处理；C 是内核调度的软件中断、由 ipintr 处理。A 只做“取帧/发下一帧/排队”，C 才做完整 IP 层处理。</li>
+          </ol>
+          <div class="points"><span>A leintr</span><span>B ether_input</span><span>C ipintrq</span><span>D ipintr</span><span>E ip_output</span><span>A 硬件中断</span><span>C 软件中断</span><span>schednetisr</span></div>
+          <p class="small"><b>易错：</b>C 是队列 <code class="inline">ipintrq</code>，D 才是函数 <code class="inline">ipintr</code>；不要写成“C=ipintr”。A 是硬件中断，C 是软件中断。</p>
+        </div>
+      </details>
+
+      <details class="qa" id="qa12">
+        <summary>Q12　习题课：TCP、UDP 和 IP 都有检验和域，它们有什么区别？为什么这样设计？</summary>
+        <div class="qa-body">
+          <div class="qa-30"><b>30 秒版：</b>IP 校验和只覆盖 IP 首部（含选项），不覆盖数据，逐跳重算；UDP 校验和覆盖 12B 伪首部 + UDP 首部 + 数据，IPv4 可选；TCP 校验和也覆盖伪首部 + TCP 首部 + 数据，且是强制的。这样设计是因为 IP 每跳 TTL 变、只求快速转发；传输层才做端到端数据完整性，伪首部还能防误投。</div>
+          <p><b>完整答案：</b></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>协议</th><th>校验范围</th><th>是否强制</th><th>计算位置 / 作用</th></tr></thead>
+              <tbody>
+                <tr><td><b>IP</b></td><td><b>只覆盖 IP 首部</b>（含选项），不含数据</td><td>IPv4 首部校验和始终有</td><td>每跳重算（TTL 减 1）；只保护首部，路由器转发快</td></tr>
+                <tr><td><b>UDP</b></td><td>12B 伪首部 + 8B UDP 首部 + 数据</td><td>IPv4 可选（0 表示未计算）；IPv6 强制</td><td>端到端；伪首部含源/目的 IP、0、协议 17、UDP 长度</td></tr>
+                <tr><td><b>TCP</b></td><td>12B 伪首部 + TCP 首部 + 数据</td><td>TCP 强制</td><td>端到端；伪首部含源/目的 IP、0、协议 6、TCP 长度</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ol class="pretty">
+            <li><b>IP 为什么只算首部：</b>路由器每跳都要把 TTL 减 1，首部必然变，必须重算；如果连数据也算，路由器转发代价太大。数据完整性交给传输层。</li>
+            <li><b>UDP 为什么加伪首部：</b>IP 只保护首部、不保护数据；若目的 IP 被改/投错主机，UDP 自身首部和数据发现不了。把源/目的 IP、协议、长度纳入校验，接收端重算可发现“寄错/地址被改”。</li>
+            <li><b>TCP/UDP 为什么端到端：</b>传输层首部和数据只在源/目的两端处理，中间路由器不改；用伪首部把稳定的 IP 地址/协议/长度纳入，能端到端验证数据完整性。</li>
+            <li><b>UDP 与 TCP 的区别：</b>UDP 校验和 IPv4 可选（0 表示未算）、算得 0 要发 0xFFFF；TCP 校验和强制、且覆盖 TCP 首部和数据。两者伪首部的协议号不同（UDP=17，TCP=6）。</li>
+            <li><b>为什么这样分工：</b>链路层用 CRC/FCS 抓本段突发错误；IP 只保护首部、追求逐跳转发效率；UDP/TCP 做端到端数据保护。三层各管一段，既不重复也不缺失。</li>
+          </ol>
+          <div class="points"><span>IP 只算首部</span><span>UDP 伪首部+首部+数据</span><span>TCP 伪首部+首部+数据</span><span>IP 逐跳</span><span>UDP/TCP 端到端</span><span>UDP IPv4 可选</span><span>TCP 强制</span><span>伪首部防误投</span></div>
+          <p class="small"><b>易错：</b>IP 校验和不覆盖数据；UDP/TCP 的伪首部不传输；UDP 校验和字段 0 是“未计算”，算得 0 要写 0xFFFF；TCP 的校验和是强制的。</p>
         </div>
       </details>
 
@@ -2234,6 +2297,42 @@ icmp_input 收到差错 → 通知对应协议（如 udp_ctlinput）</div>
         </div>
       </div>
       <div class="callout navy"><span class="label">阅卷关键词</span>不要只画方框不写函数名。至少出现：<code class="inline">leintr</code>、<code class="inline">leread</code>、<code class="inline">ether_input</code>、<code class="inline">ipintrq</code>、<code class="inline">ipintr</code>、<code class="inline">udp_input</code>、<code class="inline">sendto</code>、<code class="inline">udp_output</code>、<code class="inline">ip_output</code>、<code class="inline">ether_output</code>、<code class="inline">if_snd</code>、<code class="inline">lestart</code>、<code class="inline">recvfrom</code>。箭头方向不要反：<b>收自下而上，发自上而下</b>。</div>
+
+      <h3><span class="h-num">10.4</span>习题课补充：函数调用图 A–E 填空 + 两处中断</h3>
+      <div class="callout warn"><span class="label">习题课原题</span>给出以太网链路层/网络层收发函数调用图，填 A、B、C、D、E，并说明 A、C 处中断的类型和作用。</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>标记</th><th>函数/队列名</th><th>在流程图中的位置与作用</th></tr></thead>
+          <tbody>
+            <tr><td><b>A</b></td><td><code class="inline">leintr</code></td><td>网卡中断服务程序；收帧时调用 leread，发送完成/出错时调用 lestart。</td></tr>
+            <tr><td><b>B</b></td><td><code class="inline">ether_input</code></td><td>leread 之后，按以太网 Type 分用；把包排入 ipintrq / arpintrq / clnlintrq。</td></tr>
+            <tr><td><b>C</b></td><td><code class="inline">ipintrq</code></td><td>IP 输入队列；ether_input 在此排队并调度 IP 软件中断，之后由 D 处理。</td></tr>
+            <tr><td><b>D</b></td><td><code class="inline">ipintr</code></td><td>IP 软件中断处理：校验、转发、重组、按 Protocol 分用（UDP/ICMP）。</td></tr>
+            <tr><td><b>E</b></td><td><code class="inline">ip_output</code></td><td>IP 输出：路由、分片、首部校验和，然后交给 ether_output。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>A 处：硬件中断</h4>
+          <ul class="clean">
+            <li><b>类型：</b>网卡硬件中断，由 <code class="inline">leintr</code> 处理。</li>
+            <li><b>触发：</b>网卡收到一个帧，或一帧发送完成/发送出错。</li>
+            <li><b>作用：</b>收帧时调用 <code class="inline">leread</code> 把帧读入 mbuf；发完/出错时更新统计、复位硬件、调用 <code class="inline">lestart</code> 发下一帧。</li>
+            <li><b>特点：</b>属于上半部，要求快；不做复杂 IP/UDP 处理，而是排队后交给软件中断。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>C 处：软件中断</h4>
+          <ul class="clean">
+            <li><b>类型：</b>IP 软件中断（NETISR_IP），与 <code class="inline">ipintrq</code> 队列对应，由 <code class="inline">ipintr</code> 执行。</li>
+            <li><b>触发：</b><code class="inline">ether_input</code> 收到 IP 类型帧后调用 <code class="inline">schednetisr(NETISR_IP)</code>，把包放入 <code class="inline">ipintrq</code>；稍后内核执行 <code class="inline">ipintr</code>。</li>
+            <li><b>作用：</b>从 IP 输入队列取包，完成校验、转发/重组、按 Protocol 分用；是“下半部”的延迟处理。</li>
+            <li><b>为什么：</b>缩短硬件中断占用时间、避免在 ISR 中做复杂协议处理，减少丢帧。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout"><span class="label">一句话区分</span>A 是<b>硬件中断</b>（网卡来敲门），C 是<b>软件中断</b>（IP 输入队列的后续处理）；A 的 leintr 只做“取帧/发下一帧/排队”，C 的 ipintr 才做完整 IP 处理。完整简答见 <a href="#short">§09 Q11</a>。</div>
     </section>
     <section class="section fade" id="code">
       <div class="section-head">
@@ -2521,7 +2620,21 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
         <p class="small">关键一句：<b>IP 地址端到端不变，MAC 地址逐跳改变</b>；路由器要重算 IP 首部校验和（TTL 变了）。</p>
       </div>
 
-      <h3><span class="h-num">12.7</span>计算题易错清单</h3>
+      <h3><span class="h-num">12.7</span>习题课补充：IP 地址块 190.87.140.202/29</h3>
+      <div class="card">
+        <p>题目：已知地址块中的一个地址是 <code class="inline">190.87.140.202/29</code>，求该地址块的最小地址、最大地址、子网掩码、地址总数，以及相当于多少个 C 类地址。</p>
+        <div class="formula light">/29 → 主机位 h = 32−29 = 3 → 块大小 = 2^3 = 8
+掩码 = 255.255.255.248
+202 &amp; 248 = 200 → 网络地址 = 190.87.140.200
+广播地址 = 190.87.140.207
+最小地址（网络地址） = 190.87.140.200
+最大地址（广播地址） = 190.87.140.207
+地址总数 = 8；可用主机地址 = .201–.206（6 个）
+C 类地址块 = 256 个地址 → 8/256 = 1/32 ≈ 0.03125 个 C 类地址</div>
+        <p class="small"><b>注意：</b>如果题目问“最小/最大地址”通常指地址块的网络地址/广播地址；如果问“最小/最大<b>可用</b>地址”，则是 .201 和 .206。两者要看清“可用”两个字。C 类地址按 256 个地址的整块来比较，所以是 1/32 个 C 类地址。</p>
+      </div>
+
+      <h3><span class="h-num">12.8</span>计算题易错清单</h3>
       <ul class="clean">
         <li>CRC：G 的位数 → r = 位数−1；补 r 个 0；余数写满 r 位；校验时要用“完整码字”除。</li>
         <li>Internet checksum：校验和字段先置 0；16 位分组；进位回卷；最后取反；验证应为 0xFFFF。</li>
@@ -2668,7 +2781,7 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
           </ul>
         </div>
       </div>
-      <div class="callout"><span class="label">如果时间只够做一件事</span>把 §09 的 10 道简答 + §10 的流程图 + §11 的平均值代码，各默写/画一遍。这三块是 55 分（20+20+15），比继续刷选择题更值。</div>
+      <div class="callout"><span class="label">如果时间只够做一件事</span>把 §09 的 12 道简答 + §10 的流程图 + §11 的平均值代码，各默写/画一遍。这三块是 55 分（20+20+15），比继续刷选择题更值。</div>
 
       <h3><span class="h-num">13.2</span>补充模拟：IP 首部校验和 15 分</h3>
       <div class="card">
@@ -2767,6 +2880,8 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
         <div class="row"><div class="k">mbuf 宏</div><div class="v"><b>MGET</b> 宏 / <b>m_get</b> 函数：分配 mbuf；宏快代码大，函数省代码但有调用开销（时间—空间交换）。<b>mtod</b>：mbuf→数据，<code class="inline">(t)(m_data)</code>；<b>dtom</b>：数据→mbuf，按 MSIZE 对齐；簇内 dtom 失效；首部不连续用 <b>m_pullup</b>；m_devget 把设备数据变成链。</div></div>
         <div class="row"><div class="k">差错检测</div><div class="v"><b>奇偶</b>：1 位、最便宜，只检奇数个位错，1D 不纠错、2D 可纠 1 位；<b>Internet checksum</b>：16 位反码和，IP 首部/UDP/TCP，软件省、端到端，弱于 CRC；<b>CRC</b>：模 2 除法，检单比特/突发 &lt; r+1，以太网 FCS（CRC-32）/Wi-Fi/ATM，硬件强、只检不纠。</div></div>
         <div class="row"><div class="k">ipintr m_pullup</div><div class="v">两次条件式：第 1 次 <code class="inline">m_len &lt; 20</code> 拉 20B 基础首部；第 2 次算出 <code class="inline">hlen</code> 后 <code class="inline">hlen &gt; m_len</code> 拉 hlen（含选项）完整首部；失败 <code class="inline">ips_toosmall / ips_badlen</code>；成功后重新 <code class="inline">mtod</code>；两次不重复。</div></div>
+        <div class="row"><div class="k">函数图 A–E</div><div class="v">A=leintr（硬件中断：收帧→leread；发完→lestart）；B=ether_input；C=ipintrq（IP 输入队列，软件中断）；D=ipintr；E=ip_output。</div></div>
+        <div class="row"><div class="k">IP 块 /29</div><div class="v">190.87.140.202/29 → 网络 .200、广播 .207、掩码 255.255.255.248、8 个地址（可用 .201–.206）、8/256=1/32 个 C 类地址。</div></div>
         <div class="row"><div class="k">ICMP</div><div class="v">网络层，封装在 IP（Protocol=1），无端口；校验和只覆盖 ICMP 报文；类型：0/8 Echo、3 不可达（3 端口、4 需要分片）、5 重定向、11 超时、12 参数；ping=8/0；traceroute/tracert=TTL 递增+11；telnet 不是 ICMP。</div></div>
         <div class="row"><div class="k">CRC</div><div class="v">G 有 r+1 位 → 补 r 个 0 → 模 2 除法（异或）→ 余数 R → 发送 D+R → 接收除 G，余 0 无错。D=1101011011, G=10011 → R=1110；G=11001, 收 10110011010 → 余 0，数据 1011001，CRC 1010。</div></div>
         <div class="row"><div class="k">Internet checksum</div><div class="v">16 位分组、校验和字段置 0、反码和（进位回卷）、取反；验证和为 0xFFFF。IP 例：E551；UDP 例：B9E8。</div></div>
@@ -2819,7 +2934,30 @@ VLSM 利用率 = 3470/4094 ≈ 84.76%</div>
         </div>
       </div>
 
-      <div class="callout navy"><span class="label">最后提醒</span>老师范围已经这么窄了，不要焦虑“没学完”。把 10 道简答、流程图、平均值代码、CRC/校验和、子网/分片这几件事练到能默写，足以覆盖 80% 以上的卷面。12 月 24 日下午，稳住，先拿会做的分。</div>
+      <h3><span class="h-num">14.3</span>习题课逐题速查（老师最后一份资料）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>习题课题目</th><th>答案 / 关键句</th><th>位置</th></tr></thead>
+          <tbody>
+            <tr><td>程序示例（UDP 客户端）</td><td>socket → 填 sockaddr_in（htons 端口）→ sendto → recvfrom；发送数据 3 次遍历；htons 主机序→网络序。</td><td><a href="#overview">§04.4</a> / <a href="#short">Q6</a></td></tr>
+            <tr><td>程序流程总图</td><td>收：网卡→leintr→leread→ether_input→ipintrq→ipintr→udp_input→socket→recvfrom；发：sendto→sosend→udp_output→ip_output→ether_output→if_snd→lestart→网卡。</td><td><a href="#flow">§10</a></td></tr>
+            <tr><td>C 预处理选择 1 / 2</td><td>1：<b>C</b>（宏替换不占运行时间，只占预编译时间；A/B/D 均错）；2：<b>B</b>（双引号先源文件目录，再标准目录）。</td><td><a href="#c-pre">§01</a></td></tr>
+            <tr><td>C 宏/位运算选择 3 / 4 / 5</td><td>3：<b>D</b>（<code class="inline">MOD(b,a)</code> 展开为 <code class="inline">b%a</code>，float 不能做 <code class="inline">%</code>，编译错误）；4：<b>A</b>（7^3=4，~4&amp;3=3）；5：<b>A</b>（高 4 位取反、低 4 位不变，用 <code class="inline">a^b</code>，b=11110000）。</td><td><a href="#c-pre">§01</a> / <a href="#c-bit">§02</a></td></tr>
+            <tr><td>位运算填空</td><td>奇偶：<code class="inline">(n &amp; 1) == 1</code>；取第 m 位：<code class="inline">(n &gt;&gt; m) &amp; 1</code>。</td><td><a href="#c-bit">§02</a></td></tr>
+            <tr><td>编程：第 m 位清 0</td><td><code class="inline">mask = ~(1 &lt;&lt; m); i = n &amp; mask;</code>；二进制用 <code class="inline">%b</code> 或循环；判奇偶用 <code class="inline">n &amp; 1</code>。</td><td><a href="#code">§11</a></td></tr>
+            <tr><td>mbuf 分配的两种实现</td><td>MGET 是宏（展开、快、代码大）；m_get 是函数（调用 MGET、代码小、有调用开销）；时间—空间交换。</td><td><a href="#ethernet">§05.0</a> / <a href="#short">Q8</a></td></tr>
+            <tr><td>CRC 选择 / 计算</td><td>位串 101101 → <b>B</b>：x<sup>5</sup>+x<sup>3</sup>+x<sup>2</sup>+1；收到 10110011010、G=11001 → 余 0000 未检出错误；数据 1011001，CRC 1010。</td><td><a href="#ethernet">§05.2</a> / <a href="#calc">§12</a></td></tr>
+            <tr><td>ipintr 两次 m_pullup</td><td>第 1 次 m_len&lt;20 拉 20B；第 2 次 hlen&gt;m_len 拉 hlen（含选项）；失败 ips_toosmall / ips_badlen；之后重新 mtod。</td><td><a href="#ip">§06.6</a> / <a href="#short">Q10</a></td></tr>
+            <tr><td>字节序 / 两个 #if</td><td>网络序大端、x86 小端；0x1234 小端 34 12；#if 让位段在不同端序下都映射成 0x45。</td><td><a href="#overview">§04.3</a></td></tr>
+            <tr><td>函数调用图 A–E + 中断</td><td>A=leintr，B=ether_input，C=ipintrq，D=ipintr，E=ip_output；A 硬件中断（收帧/发完），C 软件中断（IP 输入队列，schednetisr→ipintr）。</td><td><a href="#flow">§10.4</a> / <a href="#short">Q11</a></td></tr>
+            <tr><td>TCP/UDP/IP 校验和区别</td><td>IP 只算首部、逐跳；UDP 伪首部+首部+数据（IPv4 可选）；TCP 伪首部+首部+数据（强制）；IP 快、传输层端到端。</td><td><a href="#ethernet">§05.2</a> / <a href="#short">Q12</a></td></tr>
+            <tr><td>709 台 VLSM</td><td>2^10−2=1022 → /22（255.255.252.0）；B 类；VLSM 利用率 69.37%，B 类 1.08%。</td><td><a href="#ip">§06.4</a> / <a href="#calc">§12</a></td></tr>
+            <tr><td>地址块 190.87.140.202/29</td><td>最小（网络）.200、最大（广播）.207；掩码 255.255.255.248；8 个地址；可用 .201–.206；8/256=1/32 个 C 类地址。</td><td><a href="#calc">§12.7</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout navy"><span class="label">最后提醒</span>老师范围已经这么窄了，不要焦虑“没学完”。把 12 道简答、流程图、平均值代码、CRC/校验和、子网/分片这几件事练到能默写，足以覆盖 80% 以上的卷面。12 月 24 日下午，稳住，先拿会做的分。</div>
     </section>
   </main>
 </div>
